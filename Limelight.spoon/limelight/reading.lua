@@ -130,7 +130,7 @@ local function drawOverlays()
       table.insert(entries, { index = index, frame = slot.window:frame(), highlighted = index == navigation.index })
     end
   end
-  ui.showOverlays(entries)
+  ui.showOverlays(clusters.screenOf(navigation.cluster), entries)
 end
 
 local function stopNavigation(cancelPreview)
@@ -141,6 +141,7 @@ local function stopNavigation(cancelPreview)
   nav.timer:stop()
   if clickTap then clickTap:stop() end
   ui.hideOverlays()
+  ui.setCapturing(false)
 
   local slot = nav.index and nav.cluster.slots[nav.index]
   if not slot then return end
@@ -172,6 +173,7 @@ local function startNavigation(cluster)
   modal:enter()
   navigation.timer:start()
   if clickTap then clickTap:start() end
+  ui.setCapturing(true)
   drawOverlays()
 end
 
@@ -182,14 +184,12 @@ local function companionChoices(slot)
   local byID = {}
   for _, window in ipairs(hs.window.orderedWindows()) do
     if window:isStandard() and window:id() ~= slot.window:id() then
-      local bundleID = clusters.bundleOf(window)
-      local prefix = isCompanion[window:id()] and "Companion, pick to remove  ·  " or ""
+      local companion = isCompanion[window:id()] == true
       byID[window:id()] = window
       table.insert(choices, {
-        text = window:application():name(),
-        subText = prefix .. picker.label(window),
-        image = bundleID and hs.image.imageFromAppBundle(bundleID),
         windowID = window:id(),
+        companion = companion,
+        pickLabel = companion and "Remove companion" or nil,
       })
     end
   end
@@ -228,6 +228,7 @@ end
 function reading.setup(userConfig)
   config = userConfig
   radial.setup(config)
+  picker.setup()
   local keys = config.navigation.keys
   local mods = config.modifiers
   modal = hs.hotkey.modal.new()
@@ -309,7 +310,10 @@ function reading.pickCompanion()
   picker.show({
     choices = choices,
     windowsByID = byID,
-    placeholder = "Window to show beside " .. reader.window:title(),
+    placeholder = "Search windows",
+    context = { text = "Companion for", title = reader.window:title(), bundleID = reader.bundleID },
+    pickLabel = "Add as companion",
+    cancelLabel = "close",
     onChoice = function(choice)
       if choice then toggleCompanion(cluster, reader, byID[choice.windowID]) end
     end,
@@ -336,8 +340,9 @@ function reading.cycleFocus()
   for index, window in ipairs(ring) do
     if focused and window:id() == focused:id() then nextIndex = index % #ring + 1 end
   end
-  ring[nextIndex]:focus()
-  ui.flash(ring[nextIndex]:frame())
+  local window = ring[nextIndex]
+  window:focus()
+  ui.flash(window:frame(), nextIndex, #ring, window:title())
 end
 
 function reading.editLayouts()
@@ -354,6 +359,8 @@ function reading.editLayouts()
     layouts = config.stage.layouts,
     selected = slot.cycle or config.stage.default_cycle,
     title = slot.title,
+    bundleID = slot.bundleID,
+    companions = #liveCompanions(slot),
     screen = clusters.screenOf(cluster) or hs.screen.mainScreen(),
     onChange = function(cycle)
       slot.cycle = cycle

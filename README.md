@@ -28,7 +28,8 @@ Clusters are stored in `~/.config/limelight/clusters.json`.
 ## Keys
 
 The app is always in one mode: **layout** or **reading**. The menu bar shows
-which one; a toast appears on every switch.
+which one with an icon and a label (it reads "Navigating", in blue, while
+plain keys are captured); a toast appears on every switch.
 
 | Key | Action |
 |---|---|
@@ -58,13 +59,15 @@ Reading mode:
 | `Hyper+1..9` | Enlarge window N |
 | `Hyper+0` | Return everything to its place |
 | `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
-| `Hyper+Space` | While a window is enlarged: search any window (type to filter, arrows to move, a preview shows the highlighted one) and add it as a companion; pick it again to remove it |
+| `Hyper+Space` | While a window is enlarged: search any window (type to filter by app or title, arrows to move, `Cmd+1..9` or `Enter` to pick; a snapshot of the highlighted one shows beside the list) and add it as a companion; pick it again to remove it |
 | `Hyper+Tab` | Move focus between the enlarged window and its companions on screen |
 | `Hyper+L` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
 
-Right after entering reading mode, plain keys are captured for a few seconds:
-`Q`/`W` or arrows move a highlight that previews the window at 60%, `1..9`
-jump to a window, `Enter` (or a click) enlarges it, `Esc` cancels.
+Right after entering reading mode, plain keys are captured for a few seconds,
+shown by a pill at the bottom of the screen that counts down: `Q`/`W` or
+arrows move a highlight that previews the window at 60% and dims the rest of
+the screen, `1..9` jump to a window, `Enter` (or a click) enlarges it, `Esc`
+cancels.
 
 Every number key also works from the numeric keypad (`pad1`..`pad9`, `pad0`,
 `padenter`), so a laptop and an external keyboard behave the same.

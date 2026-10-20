@@ -45,3 +45,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   quit shortcut. `Hyper+0` remains.
 - Layout positions use Hyper by default instead of Ctrl+Opt; the mode decides
   whether a number moves the focused window or selects a cluster window.
+- Visual proposal ("Stage light") for every Limelight surface, with design
+  tokens and the blue follow-spot accent as default (amber as alternative).
+- Toasts follow the visual proposal: the mode switch shows both modes with the
+  current one lit, other messages carry a glyph (a window number when binding),
+  they fade in and out, and they follow the macOS light or dark appearance.
+  `toast.info_seconds` sets how long non-mode toasts stay.
+- Reading navigation follows the visual proposal: rounded number badges, a
+  blue outline around the previewed window with the rest of the screen dimmed,
+  and a pill that lists the window numbers and counts down the key capture.
+  The `Hyper+Tab` focus flash is drawn inside the window with a "2 of 3" chip
+  and its title.
+- The menu bar item shows a template icon per mode, labels the key capture as
+  "Navigating" in the accent color, and its menu opens with a status line
+  (mode, bound windows, screen).
+- The window search (companions and reassign after a relaunch) is a panel of
+  its own instead of the system chooser: matched letters are highlighted,
+  `Cmd+1..9` picks a row, the snapshot of the highlighted window sits beside
+  the list, and reassigning shows which slot is being filled and what
+  removing it does.
+- The layouts radial follows the visual proposal: tiles with a check for the
+  layouts in the cycle, the cycle in order around the window's title, layouts
+  that need a companion dimmed while there is none, a ring that counts down
+  to the auto-close, and a shake when a toggle would empty the cycle.

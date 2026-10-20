@@ -1,0 +1,92 @@
+/* Webview side of the "Stage light" tokens in docs/design/visual-proposal.html.
+   The canvas side is limelight/theme.lua; a color changed here changes there too.
+   Lua sets data-theme on <html> from the macOS appearance before each show. */
+
+:root {
+  --ll-surface: #FAF9F7;
+  --ll-surface-raised: #FFFFFF;
+  --ll-surface-sunken: #EFEDE9;
+  --ll-ring: rgba(40, 30, 10, 0.16);
+  --ll-edge: rgba(255, 255, 255, 0.70);
+  --ll-inner-highlight: rgba(255, 255, 255, 0.95);
+  --ll-hairline: rgba(40, 30, 10, 0.09);
+  --ll-selection: rgba(40, 30, 10, 0.065);
+  --ll-key-fill: rgba(40, 30, 10, 0.05);
+  --ll-key-ring: rgba(40, 30, 10, 0.13);
+
+  --ll-text: #1C1A17;
+  --ll-text-secondary: #6E6A63;
+  --ll-text-tertiary: #9C978F;
+  --ll-danger: #C8392B;
+  --ll-danger-soft: rgba(200, 57, 43, 0.09);
+
+  --ll-accent: #2F7CF6;
+  --ll-accent-strong: #1559C7;
+  --ll-on-accent: #FFFFFF;
+  --ll-accent-soft: rgba(47, 124, 246, 0.12);
+
+  --ll-shadow-drop: 0 18px 40px -10px rgba(30, 20, 0, 0.30), 0 4px 12px rgba(30, 20, 0, 0.10);
+  --ll-shadow-panel: 0 0 0 1px var(--ll-ring), inset 0 0 0 1px var(--ll-edge), inset 0 1px 0 var(--ll-inner-highlight), var(--ll-shadow-drop);
+  --ll-shadow-raised: inset 0 0 0 1px var(--ll-hairline), 0 1px 2px rgba(30, 20, 0, 0.10);
+
+  --ll-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --ll-font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, sans-serif;
+  --ll-text-2xs: 10.5px;
+  --ll-text-xs: 11px;
+  --ll-text-sm: 12px;
+  --ll-text-md: 13px;
+  --ll-text-lg: 15px;
+  --ll-text-xl: 17px;
+  --ll-weight-regular: 400;
+  --ll-weight-medium: 500;
+  --ll-weight-semibold: 600;
+
+  --ll-radius-panel: 16px;
+  --ll-radius-row: 8px;
+  --ll-radius-key: 5px;
+  --ll-radius-pill: 999px;
+
+  --ll-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ll-dur-fast: 120ms;
+  --ll-dur: 180ms;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --ll-surface: #1D1C1B;
+  --ll-surface-raised: #292826;
+  --ll-surface-sunken: #151413;
+  --ll-ring: rgba(0, 0, 0, 0.65);
+  --ll-edge: rgba(255, 255, 255, 0.075);
+  --ll-inner-highlight: rgba(255, 255, 255, 0.07);
+  --ll-hairline: rgba(255, 255, 255, 0.075);
+  --ll-selection: rgba(255, 255, 255, 0.075);
+  --ll-key-fill: rgba(255, 255, 255, 0.06);
+  --ll-key-ring: rgba(255, 255, 255, 0.10);
+  --ll-text: #F3F1EE;
+  --ll-text-secondary: #A39F98;
+  --ll-text-tertiary: #6F6B65;
+  --ll-danger: #FF7A6B;
+  --ll-danger-soft: rgba(255, 122, 107, 0.12);
+  --ll-accent: #86BDFF;
+  --ll-accent-strong: #A3CEFF;
+  --ll-on-accent: #03182F;
+  --ll-accent-soft: rgba(134, 189, 255, 0.15);
+  --ll-shadow-drop: 0 24px 56px -12px rgba(0, 0, 0, 0.72), 0 8px 18px rgba(0, 0, 0, 0.36);
+  --ll-shadow-raised: inset 0 0 0 1px var(--ll-hairline), 0 1px 2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+body { font-family: var(--ll-font); color: var(--ll-text); -webkit-font-smoothing: antialiased; -webkit-user-select: none; cursor: default; }
+
+.kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--ll-radius-key); background: var(--ll-key-fill); box-shadow: inset 0 0 0 1px var(--ll-key-ring); font: var(--ll-weight-medium) var(--ll-text-xs)/1 var(--ll-font); color: var(--ll-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hints { display: flex; align-items: center; gap: 14px; }
+.hint { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hint .kbd + .kbd { margin-left: -3px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: var(--ll-radius-pill); font-size: var(--ll-text-2xs); font-weight: var(--ll-weight-semibold); letter-spacing: 0.02em; white-space: nowrap; }
+.chip-accent { background: var(--ll-accent-soft); color: var(--ll-accent-strong); }
+.chip-neutral { background: var(--ll-key-fill); color: var(--ll-text-secondary); box-shadow: inset 0 0 0 1px var(--ll-key-ring); }

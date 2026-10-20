@@ -82,7 +82,7 @@ function recovery.resolve()
   return unresolved
 end
 
---- Walks the unresolved slots one by one with a chooser limited to the slot's
+--- Walks the unresolved slots one by one with a search limited to the slot's
 --- app. Escape skips a slot; "Remove this slot" unbinds it. Calls onDone at
 --- the end.
 function recovery.reassign(unresolved, onDone)
@@ -93,25 +93,48 @@ function recovery.reassign(unresolved, onDone)
       return onDone()
     end
 
+    local slotNumber
+    for index, slot in ipairs(entry.cluster.slots) do
+      if slot == entry.slot then slotNumber = index end
+    end
+    local screen = clusters.screenOf(entry.cluster)
     local choices = {}
     local byID = {}
     for _, window in ipairs(candidatesFor(hs.window.allWindows(), entry.slot.bundleID, clusters.takenWindowIDs())) do
       byID[window:id()] = window
-      table.insert(choices, { text = picker.label(window), windowID = window:id() })
+      table.insert(choices, { windowID = window:id() })
     end
-    table.insert(choices, { text = "Remove this slot", subText = "Unbind it from its cluster", remove = true })
+    table.insert(choices, {
+      text = "Remove this slot",
+      subText = "Unbind it from its cluster",
+      remove = true,
+      slot = slotNumber,
+      slots = #entry.cluster.slots,
+      screen = screen and screen:name() or "",
+      pickLabel = "Remove slot",
+    })
 
+    local appName = entry.slot.bundleID and hs.application.nameForBundleID(entry.slot.bundleID)
     picker.show({
       choices = choices,
       windowsByID = byID,
-      placeholder = string.format('Window was "%s" (%d of %d): pick it again', entry.slot.title, position, #unresolved),
+      placeholder = appName and "Search " .. appName .. " windows" or "Search windows",
+      context = {
+        text = "Window was",
+        quote = entry.slot.title,
+        rest = string.format("(%d of %d): pick it again", position, #unresolved),
+        step = position,
+        steps = #unresolved,
+      },
+      pickLabel = "Assign to slot " .. slotNumber,
+      cancelLabel = "skip slot",
       onChoice = function(choice)
         if choice and choice.remove then
           clusters.removeSlot(entry.cluster, entry.slot)
         elseif choice then
           clusters.assign(entry.slot, byID[choice.windowID])
         end
-        -- a chooser cannot be shown again from inside its own callback
+        -- a short pause, so the next slot reads as a new search
         nextPrompt = hs.timer.doAfter(0.2, function() prompt(position + 1) end)
       end,
     })

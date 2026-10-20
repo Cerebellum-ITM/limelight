@@ -90,7 +90,8 @@ settings.defaults = {
     default_cycle = { "full", "bottom_quarter", "halves" },
   },
 
-  toast = { position = "top", seconds = 0.8 },
+  -- `seconds` is for the mode switch, `info_seconds` for every other message.
+  toast = { position = "top", seconds = 0.8, info_seconds = 1.4 },
 }
 
 local function isList(value)
@@ -121,6 +122,14 @@ function settings.numbered(value, number)
   local specs = {}
   for _, spec in ipairs(specsOf(value)) do table.insert(specs, string.format(spec, number)) end
   return specs
+end
+
+local KEY_GLYPHS = { left = "←", right = "→", up = "↑", down = "↓", ["return"] = "↵", padenter = "⌤", escape = "esc" }
+
+-- How a binding's first spec reads on screen: "q" -> "Q", "return" -> "↵".
+function settings.keyLabel(value)
+  local key = specsOf(value)[1]:match("[^+]+$")
+  return KEY_GLYPHS[key] or (#key == 1 and key:upper() or key)
 end
 
 function settings.eachKey(value, modifiers, callback)
