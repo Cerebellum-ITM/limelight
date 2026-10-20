@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Closing a cluster window while its app keeps running removes its slot,
+  instead of letting the slot take another window of the same app.
 - `Hyper+S` is free again: saving a hand-made cluster layout has no default
   key and is set with `keys.save` when `cluster_layout = "saved"`.
 - `Hyper+Space` in layout mode searches every window and brings the chosen

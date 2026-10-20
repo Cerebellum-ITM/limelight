@@ -116,8 +116,12 @@ cluster cannot rely on them alone. Each slot of a cluster stores:
 - the app (bundle ID),
 - a title hint (last seen title; weak, Claude titles change).
 
-When a cluster's windows are gone (e.g. after a reboot), recovery works by
-**counting per app**:
+A slot also stores its app's process ID. If a window is gone but its app is
+still the same process, the window was **closed**: the slot is removed and
+the grid reflows (it never takes another window of that app).
+
+When a cluster's windows are gone because the app relaunched (e.g. after a
+reboot), recovery works by **counting per app**:
 
 1. **Auto-match**: the cluster had 4 Claude windows and there are exactly
    4 Claude windows now → assign them to the slots (use title hints when
