@@ -22,8 +22,9 @@ settings.defaults = {
     companion = "hyper+space",
     -- moves focus between the enlarged window and its companions on screen
     focus_next = "hyper+tab",
-    -- "hyper+pad+" works: a trailing "+" is the key itself
-    layouts = { "hyper+l", "hyper+pad.", "hyper+pad+" },
+    -- "hyper+pad+" works: a trailing "+" is the key itself. Not "hyper+pad.":
+    -- cmd+alt+ctrl+shift+period is the macOS sysdiagnose shortcut.
+    layouts = { "hyper+l", "hyper+pad+" },
   },
 
   -- Plain keys captured right after entering reading mode.

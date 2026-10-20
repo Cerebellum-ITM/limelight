@@ -59,7 +59,7 @@ Reading mode:
 | `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
 | `Hyper+Space` | While a window is enlarged: search any window (type to filter, arrows to move, a preview shows the highlighted one) and add it as a companion; pick it again to remove it |
 | `Hyper+Tab` | Move focus between the enlarged window and its companions on screen |
-| `Hyper+L` / `Hyper+pad.` / `Hyper+pad+` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
+| `Hyper+L` / `Hyper+pad+` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
 
 Right after entering reading mode, plain keys are captured for a few seconds:
 `Q`/`W` or arrows move a highlight that previews the window at 60%, `1..9`

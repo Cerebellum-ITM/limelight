@@ -193,7 +193,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
    sends companions **back to their own frame and monitor**, and the cluster
    is raised above them again.
 6. **Each window has its own cycle**, picked in a **layouts radial**
-   (`Hyper+L`, `Hyper+pad.` or `Hyper+pad+`): the catalog sits on a circle;
+   (`Hyper+L` or `Hyper+pad+`): the catalog sits on a circle;
    arrows or `Q`/`W` move a cursor, `Space` toggles the layout under it, a
    number or a click toggles that layout directly, and `Enter`, `Esc` or a
    few idle seconds close it. Catalog:
@@ -237,7 +237,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+S` | Save cluster layout (saved layout only) |
 | `Hyper+Space` | Window search → add or remove a companion (only while a window is enlarged) |
 | `Hyper+Tab` | Focus the next window on stage: the enlarged one and its companions on screen |
-| `Hyper+L` / `Hyper+pad.` / `Hyper+pad+` | Layouts radial: pick the enlarged window's layout cycle |
+| `Hyper+L` / `Hyper+pad+` | Layouts radial: pick the enlarged window's layout cycle |
 | `Hyper+P` | Preset chooser (save / apply) |
 | `Move+…` | Layout positions (§3) |
 
