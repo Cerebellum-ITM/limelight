@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Install script and user config file with configurable keybindings.
 - Numeric keypad keys work everywhere the number row does: window numbers,
   return all, navigation jump and confirm, and layout positions.
+- The window search (split and reassign) filters by app and title and shows
+  a snapshot of the highlighted window, so similar windows can be told apart.
 - Cluster windows are laid out in a grid sized to their number and
   numbered in binding order; the hand-saved layout stays available with
   `cluster_layout = "saved"`.

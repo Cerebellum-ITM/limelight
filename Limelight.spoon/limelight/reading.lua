@@ -1,4 +1,5 @@
 local clusters = require("limelight.clusters")
+local picker = require("limelight.picker")
 local recovery = require("limelight.recovery")
 local settings = require("limelight.settings")
 local ui = require("limelight.ui")
@@ -12,7 +13,6 @@ local navigation
 local modal
 local clickTap
 local pendingClick
-local chooser
 
 local function zone(cluster)
   return clusters.screenOf(cluster):frame()
@@ -226,12 +226,14 @@ function reading.toggleSplit()
   local reader = cluster and enlarged[cluster.screenID]
   if not reader then return ui.toast("Enlarge a window first") end
   local choices, byID = windowChoices(reader.window)
-  chooser = hs.chooser.new(function(choice)
-    if choice then dock(cluster, reader, byID[choice.windowID]) end
-  end)
-  chooser:placeholderText("Window to dock beside the reading window")
-  chooser:choices(choices)
-  chooser:show()
+  picker.show({
+    choices = choices,
+    windowsByID = byID,
+    placeholder = "Window to dock beside the reading window",
+    onChoice = function(choice)
+      if choice then dock(cluster, reader, byID[choice.windowID]) end
+    end,
+  })
 end
 
 -- Slots whose window is away from its saved frame on purpose; saving skips them.

@@ -1,8 +1,8 @@
 local clusters = require("limelight.clusters")
+local picker = require("limelight.picker")
 
 local recovery = {}
 
-local chooser
 local nextPrompt
 
 -- hs.window.allWindows() and hs.window.get() walk every app (over a second
@@ -101,18 +101,20 @@ function recovery.reassign(unresolved, onDone)
     end
     table.insert(choices, { text = "Remove this slot", subText = "Unbind it from its cluster", remove = true })
 
-    chooser = hs.chooser.new(function(choice)
-      if choice and choice.remove then
-        clusters.removeSlot(entry.cluster, entry.slot)
-      elseif choice then
-        clusters.assign(entry.slot, byID[choice.windowID])
-      end
-      -- a chooser cannot be shown again from inside its own callback
-      nextPrompt = hs.timer.doAfter(0.2, function() prompt(position + 1) end)
-    end)
-    chooser:placeholderText(string.format('Window was "%s" (%d of %d): pick it again', entry.slot.title, position, #unresolved))
-    chooser:choices(choices)
-    chooser:show()
+    picker.show({
+      choices = choices,
+      windowsByID = byID,
+      placeholder = string.format('Window was "%s" (%d of %d): pick it again', entry.slot.title, position, #unresolved),
+      onChoice = function(choice)
+        if choice and choice.remove then
+          clusters.removeSlot(entry.cluster, entry.slot)
+        elseif choice then
+          clusters.assign(entry.slot, byID[choice.windowID])
+        end
+        -- a chooser cannot be shown again from inside its own callback
+        nextPrompt = hs.timer.doAfter(0.2, function() prompt(position + 1) end)
+      end,
+    })
   end
   prompt(1)
 end

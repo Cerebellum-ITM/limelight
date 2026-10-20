@@ -56,7 +56,7 @@ Reading mode:
 |---|---|
 | `Hyper+1..9` | Enlarge window N; again to return it |
 | `Hyper+0` | Return everything to its place |
-| `Hyper+Space` | While a window is enlarged: dock another window beside it; again to undock |
+| `Hyper+Space` | While a window is enlarged: search any window (type to filter, arrows to move, a preview shows the highlighted one) and dock it beside; again to undock |
 
 Right after entering reading mode, plain keys are captured for a few seconds:
 `Q`/`W` or arrows move a highlight that previews the window at 60%, `1..9`

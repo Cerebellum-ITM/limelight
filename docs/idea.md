@@ -183,8 +183,11 @@ While a window is enlarged in reading mode:
 - Split ratio and side (fixed 50/50 right, or cycle like layout mode).
 - Dismiss key (`Hyper+Space` again? `Hyper+0` dismisses only the split
   first, a second press returns everything?).
-- Search UI: fuzzy filter by app name + window title; previews may be
-  expensive, so the prototype can start with text only.
+- **[experiment]** Search UI: typing filters by app name and window title
+  (`gh` narrows to Ghostty terminals); arrows or `Cmd+1..9` move through the
+  results, and a snapshot of the highlighted window shows below the list so
+  similar windows can be told apart. The same picker is used to reassign
+  windows after a relaunch.
 - Whether more than one docked window is allowed (proposal: no).
 
 ## 7. Presets
@@ -268,12 +271,11 @@ a few days and see which decisions survive.
 - Reading mode: restore on entry, number overlays, enlarge/return/switch,
   return all, navigation state.
 - Recovery after relaunch: auto-match by app count, quick reassign.
-- Temporary split with a text-only window chooser (no thumbnails).
+- Temporary split with a window search that previews the highlighted window.
 - In-memory or simple JSON persistence of clusters.
 
 **Out of scope (for now)**
 
-- Window previews in the search.
 - Presets (keep the data model ready for them).
 - Animations, settings UI, onboarding.
 
