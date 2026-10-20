@@ -1,6 +1,9 @@
 -- Canvas side of the "Stage light" tokens in docs/design/visual-proposal.html.
 local theme = {}
 
+-- The Spoon's folder, which holds icons/ next to limelight/.
+theme.root = hs.spoons.scriptPath():match("^(.*/)limelight/$")
+
 local function hex(value, alpha)
   local number = tonumber(value:sub(2), 16)
   return {

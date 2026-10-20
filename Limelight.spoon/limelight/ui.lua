@@ -1,3 +1,4 @@
+local clusters = require("limelight.clusters")
 local theme = require("limelight.theme")
 
 local ui = {}
@@ -18,7 +19,9 @@ local navigationConfig
 local toastCanvas
 local toastTimer
 local menubar
+local icons = {}
 local currentMode
+local capturing = false
 local overlayCanvas
 local countdownTimer
 local flashCanvas
@@ -217,12 +220,51 @@ local function present(size, elements, seconds)
   end)
 end
 
+local KEY_GLYPHS = { left = "←", right = "→", up = "↑", down = "↓", ["return"] = "↵", padenter = "⌤", escape = "esc" }
+
+local function keyLabel(value)
+  local spec = type(value) == "string" and value or value[1]
+  local key = spec:match("[^+]+$")
+  return KEY_GLYPHS[key] or (#key == 1 and key:upper() or key)
+end
+
+local function plural(count, word)
+  return count .. " " .. word .. (count == 1 and "" or "s")
+end
+
+local function menuStatus()
+  if capturing then return "Navigating · " .. keyLabel(navigationConfig.keys.cancel) .. " stops key capture" end
+  local screen = hs.screen.mainScreen()
+  local cluster = clusters.forScreen(screen)
+  return TITLES[currentMode] .. " · " .. plural(cluster and #cluster.slots or 0, "window") .. " · " .. screen:name()
+end
+
+-- The label only takes the accent while plain keys are captured, the one
+-- moment typing would not reach the focused app.
+local function refreshMenubar()
+  local state = capturing and "navigating" or currentMode
+  menubar:setIcon(icons[state], true)
+  if capturing then
+    menubar:setTitle(hs.styledtext.new("Navigating", {
+      font = { name = theme.font.semibold, size = hs.styledtext.defaultFonts.menuBar.size },
+      color = theme.surface().accentStrong,
+    }))
+  else
+    menubar:setTitle(TITLES[currentMode])
+  end
+end
+
 function ui.setup(config, configDir, onSelectMode)
   toastConfig = config.toast
   navigationConfig = config.navigation
+  for _, state in ipairs({ "layout", "reading", "navigating" }) do
+    icons[state] = hs.image.imageFromPath(theme.root .. "icons/" .. state .. ".svg")
+  end
   menubar = hs.menubar.new()
   menubar:setMenu(function()
     return {
+      { title = menuStatus(), disabled = true },
+      { title = "-" },
       { title = "Layout mode", checked = currentMode == "layout", fn = function() onSelectMode("layout") end },
       { title = "Reading mode", checked = currentMode == "reading", fn = function() onSelectMode("reading") end },
       { title = "-" },
@@ -234,7 +276,12 @@ end
 
 function ui.setMode(mode)
   currentMode = mode
-  menubar:setTitle(TITLES[mode])
+  refreshMenubar()
+end
+
+function ui.setCapturing(active)
+  capturing = active
+  refreshMenubar()
 end
 
 --- Shows a one-line message with a glyph: a window number, or "info"
@@ -319,14 +366,6 @@ end
 
 local function overlaps(a, b)
   return a.x < b.x + b.w and a.x + a.w > b.x and a.y < b.y + b.h and a.y + a.h > b.y
-end
-
-local KEY_GLYPHS = { left = "←", right = "→", up = "↑", down = "↓", ["return"] = "↵", padenter = "⌤", escape = "esc" }
-
-local function keyLabel(value)
-  local spec = type(value) == "string" and value or value[1]
-  local key = spec:match("[^+]+$")
-  return KEY_GLYPHS[key] or (#key == 1 and key:upper() or key)
 end
 
 local function badge(index, frame, highlighted)

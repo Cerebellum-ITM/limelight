@@ -28,7 +28,8 @@ Clusters are stored in `~/.config/limelight/clusters.json`.
 ## Keys
 
 The app is always in one mode: **layout** or **reading**. The menu bar shows
-which one; a toast appears on every switch.
+which one with an icon and a label (it reads "Navigating", in blue, while
+plain keys are captured); a toast appears on every switch.
 
 | Key | Action |
 |---|---|

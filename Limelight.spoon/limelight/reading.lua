@@ -141,6 +141,7 @@ local function stopNavigation(cancelPreview)
   nav.timer:stop()
   if clickTap then clickTap:stop() end
   ui.hideOverlays()
+  ui.setCapturing(false)
 
   local slot = nav.index and nav.cluster.slots[nav.index]
   if not slot then return end
@@ -172,6 +173,7 @@ local function startNavigation(cluster)
   modal:enter()
   navigation.timer:start()
   if clickTap then clickTap:start() end
+  ui.setCapturing(true)
   drawOverlays()
 end
 

@@ -56,3 +56,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and a pill that lists the window numbers and counts down the key capture.
   The `Hyper+Tab` focus flash is drawn inside the window with a "2 of 3" chip
   and its title.
+- The menu bar item shows a template icon per mode, labels the key capture as
+  "Navigating" in the accent color, and its menu opens with a status line
+  (mode, bound windows, screen).
