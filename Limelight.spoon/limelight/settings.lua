@@ -78,6 +78,10 @@ settings.defaults = {
   -- "saved" keeps the frames stored with keys.save, numbered by position.
   cluster_layout = "grid",
 
+  -- "fade" covers window resizes in reading mode with a still picture that
+  -- fades out once the windows are in place; "none" shows the resize as is.
+  transition = "fade",
+
   -- Small number badges on each cluster window while the reading grid is in
   -- view (hidden while a window is enlarged).
   badges = true,
