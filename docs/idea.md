@@ -190,16 +190,16 @@ other windows (any app, any monitor, bound or not) shown beside it.
    sends companions **back to their own frame and monitor**, and the cluster
    is raised above them again.
 5. **Each window has its own cycle**, picked in a **layouts radial**
-   (`Hyper+Tab`, `Hyper+pad.` or `Hyper+pad+`): the catalog sits on a circle
-   and a number or a click toggles a layout in or out of the cycle. Catalog:
+   (`Hyper+L`, `Hyper+pad.` or `Hyper+pad+`): the catalog sits on a circle;
+   arrows or `Q`/`W` move a cursor, `Space` toggles the layout under it, a
+   number or a click toggles that layout directly, and `Enter`, `Esc` or a
+   few idle seconds close it. Catalog:
    full, 3/4 + 1/4 below, 3/4 + 1/4 right, 1/2 + 1/2, 2/3 + 1/3. Several
    companions share the side area, split along its longer edge.
 
 **[open]**
 
 - Whether the cycle should start at the last layout used instead of full.
-- Whether `Hyper+Tab` collides with the macOS app switcher for some users
-  (it contains `Cmd+Tab`); the keypad keys are the fallback.
 - The same picker reassigns windows after a relaunch (§4).
 
 ## 7. Presets
@@ -233,7 +233,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+B` | Bind / unbind focused window |
 | `Hyper+S` | Save cluster layout (saved layout only) |
 | `Hyper+Space` | Window search → add or remove a companion (only while a window is enlarged) |
-| `Hyper+Tab` / `Hyper+pad.` / `Hyper+pad+` | Layouts radial: pick the enlarged window's layout cycle |
+| `Hyper+L` / `Hyper+pad.` / `Hyper+pad+` | Layouts radial: pick the enlarged window's layout cycle |
 | `Hyper+P` | Preset chooser (save / apply) |
 | `Move+…` | Layout positions (§3) |
 

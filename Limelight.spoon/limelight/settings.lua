@@ -21,7 +21,7 @@ settings.defaults = {
     return_all = { "hyper+0", "hyper+pad0" },
     companion = "hyper+space",
     -- "hyper+pad+" works: a trailing "+" is the key itself
-    layouts = { "hyper+tab", "hyper+pad.", "hyper+pad+" },
+    layouts = { "hyper+l", "hyper+pad.", "hyper+pad+" },
   },
 
   -- Plain keys captured right after entering reading mode.
@@ -32,6 +32,8 @@ settings.defaults = {
       jump = { "%d", "pad%d" },
       confirm = { "return", "padenter" },
       cancel = "escape",
+      -- layouts radial only: toggle the layout under the cursor
+      toggle = "space",
     },
     -- Share of the reading zone a highlighted window takes; 1 skips the preview.
     preview_ratio = 0.6,

@@ -23,8 +23,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   apart.
 - Companions replace the temporary split: an enlarged window remembers the
   windows added beside it, pressing its number again cycles its own list of
-  layouts, and a layouts radial (`Hyper+Tab`, `Hyper+pad.`, `Hyper+pad+`)
+  layouts, and a layouts radial (`Hyper+L`, `Hyper+pad.`, `Hyper+pad+`)
   picks which layouts are in that cycle.
+- The layouts radial opens with `Hyper+L` instead of `Hyper+Tab`, can be
+  driven with the keyboard (arrows or `Q`/`W` move a cursor, `Space` toggles)
+  and closes by itself after a few idle seconds.
 - `Hyper+0` raises the cluster again, so a window that was shown beside the
   enlarged one no longer stays on top of it.
 - Cluster windows are laid out in a grid sized to their number and

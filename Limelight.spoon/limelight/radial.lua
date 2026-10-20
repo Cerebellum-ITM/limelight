@@ -9,9 +9,11 @@ local PANEL_COLOR = { white = 0.05, alpha = 0.96 }
 local ITEM_COLOR = { white = 0.12, alpha = 1 }
 local ON_COLOR = { red = 1, green = 0.75, blue = 0.2, alpha = 1 }
 local OFF_COLOR = { white = 0.35, alpha = 1 }
+local CURSOR_COLOR = { white = 1, alpha = 1 }
 local SIDE_ALPHA = 0.45
 
 local modal
+local idleTimer
 local canvas
 local current
 
@@ -37,7 +39,18 @@ end
 local function itemElements(index, layout, box)
   local color = isSelected(layout.id) and ON_COLOR or OFF_COLOR
   local diagram = { x = box.x + 25, y = box.y + 14, w = box.w - 50, h = box.h - 52 }
-  local list = {
+  local list = {}
+  if index == current.cursor then
+    table.insert(list, {
+      type = "rectangle",
+      action = "stroke",
+      strokeColor = CURSOR_COLOR,
+      strokeWidth = 2,
+      roundedRectRadii = { xRadius = 14, yRadius = 14 },
+      frame = { x = box.x - 7, y = box.y - 7, w = box.w + 14, h = box.h + 14 },
+    })
+  end
+  for _, element in ipairs({
     {
       id = layout.id,
       type = "rectangle",
@@ -50,7 +63,9 @@ local function itemElements(index, layout, box)
       trackMouseDown = true,
     },
     { type = "rectangle", action = "fill", fillColor = color, frame = unitIn(diagram, layout.main) },
-  }
+  }) do
+    table.insert(list, element)
+  end
   if layout.side then
     local sideColor = { red = color.red, green = color.green, blue = color.blue, white = color.white, alpha = SIDE_ALPHA }
     table.insert(list, { type = "rectangle", action = "fill", fillColor = sideColor, frame = unitIn(diagram, layout.side) })
@@ -103,20 +118,41 @@ local function toggle(id)
   if #selected == 0 then return end
   current.selected = selected
   current.onChange(selected)
+end
+
+local function redraw()
   canvas:replaceElements(elements())
+  idleTimer:start()
+end
+
+local function toggleAt(index)
+  local layout = current.layouts[index]
+  if not layout then return end
+  current.cursor = index
+  toggle(layout.id)
+  redraw()
+end
+
+local function move(delta)
+  current.cursor = (current.cursor - 1 + delta) % #current.layouts + 1
+  redraw()
 end
 
 function radial.setup(config)
   local keys = config.navigation.keys
   modal = hs.hotkey.modal.new()
+  idleTimer = hs.timer.delayed.new(config.navigation.timeout_seconds, function() radial.close() end)
   local function bind(value, fn)
     settings.eachKey(value, config.modifiers, function(mods, key) modal:bind(mods, key, fn) end)
   end
+  -- items run clockwise, so "down" and "next" both go clockwise
+  bind(keys.previous, function() move(-1) end)
+  bind(keys.next, function() move(1) end)
+  bind("up", function() move(-1) end)
+  bind("down", function() move(1) end)
+  bind(keys.toggle, function() toggleAt(current.cursor) end)
   for index = 1, 9 do
-    bind(settings.numbered(keys.jump, index), function()
-      local layout = current.layouts[index]
-      if layout then toggle(layout.id) end
-    end)
+    bind(settings.numbered(keys.jump, index), function() toggleAt(index) end)
   end
   bind(keys.confirm, function() radial.close() end)
   bind(keys.cancel, function() radial.close() end)
@@ -126,23 +162,31 @@ function radial.isOpen()
   return canvas ~= nil
 end
 
---- Shows the layout catalog around the center of `screen`; numbers or clicks
---- toggle a layout in or out of the cycle, and `onChange` receives the new
---- list of layout IDs after every toggle.
+--- Shows the layout catalog around the center of `screen`. Arrows (or Q/W)
+--- move a cursor, Space toggles the item under it, a number toggles that item
+--- directly, a click toggles the clicked one; Enter, Escape or a few idle
+--- seconds close it. `onChange` receives the new list of layout IDs after
+--- every toggle.
 function radial.show(options)
   current = options
+  current.cursor = 1
   local area = options.screen:frame()
   canvas = hs.canvas.new({ x = area.x + (area.w - SIZE) / 2, y = area.y + (area.h - SIZE) / 2, w = SIZE, h = SIZE })
   canvas:level(hs.canvas.windowLevels.overlay)
   canvas:mouseCallback(function(_, message, id)
-    if message == "mouseDown" and type(id) == "string" then toggle(id) end
+    if message ~= "mouseDown" or type(id) ~= "string" then return end
+    for index, layout in ipairs(current.layouts) do
+      if layout.id == id then toggleAt(index) end
+    end
   end)
-  canvas:replaceElements(elements())
   canvas:show()
   modal:enter()
+  redraw()
 end
 
 function radial.close()
+  if not canvas then return end
+  idleTimer:stop()
   modal:exit()
   canvas:delete()
   canvas = nil
