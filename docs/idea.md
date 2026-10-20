@@ -69,6 +69,18 @@ works from the numeric keypad.
 **[open]** Whether layout mode also offers "move to next monitor" and
 "center", and whether it shares keys with reading mode at all (see §8).
 
+### Bringing a window over
+
+`Hyper+Space` in layout mode opens the window search over every window. The
+chosen one comes to the monitor in use (keeping its relative position and
+size) and gets focus; as soon as focus moves to another app's window it goes
+back to the frame and monitor it came from. A window already on that monitor
+is just focused.
+
+**[open]** Windows on another Space (virtual desktop) are not offered:
+moving windows between Spaces relies on private APIs that recent macOS
+versions broke. Worth revisiting in the native app.
+
 ## 4. Clusters
 
 - A cluster lives on **one monitor**. Several clusters can exist, e.g.
@@ -238,6 +250,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+S` | Save cluster layout (saved layout only) |
 | `Hyper+Space` | Window search → add or remove a companion (only while a window is enlarged) |
 | `Hyper+Tab` | Focus the next window on stage: the enlarged one and its companions on screen |
+| `Hyper+Space` | Layout mode: search any window and bring it here until focus moves on (§3) |
 | `Hyper+pad+` | Move the focused window to the next monitor, keeping its relative position and size (both modes) |
 | `Hyper+L` | Layouts radial: pick the enlarged window's layout cycle |
 | `Hyper+P` | Preset chooser (save / apply) |

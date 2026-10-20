@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `Hyper+Space` in layout mode searches every window and brings the chosen
+  one to the monitor in use; it returns to its place when focus moves on.
 - `Hyper+0` pressed again with everything in place sends the cluster behind
   the other windows on its screen, and once more brings it back on top.
 - `Hyper+W` enters reading mode without capturing keys; navigation with

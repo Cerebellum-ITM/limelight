@@ -47,6 +47,7 @@ select windows in reading mode):
 | `Move+4` / `Move+6` | Left / right; repeat cycles 1/2, 1/3, 2/3 |
 | `Move+8` / `Move+2` | Top / bottom; same cycling |
 | `Move+7` `9` `1` `3` | Quarters |
+| `Hyper+Space` | Search any window and bring it to the monitor you are on; it goes back to its place when focus moves to another window |
 
 Cluster windows live in a grid sized to how many there are (2 → halves,
 3 → columns, 4 → 2×2, up to 3×3), numbered in the order they were bound.
