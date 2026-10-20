@@ -14,9 +14,6 @@ local steps = {} -- screen UUID -> position in the enlarged slot's layout cycle
 local homes = {} -- companion window ID -> { window, frame, owner } while on stage
 local isBehind = false -- the clusters were sent behind the other windows
 local badgeTimer
--- Corner badges follow windows moved by hand, so their frames are re-read on
--- this interval while reading mode is on.
-local BADGE_SECONDS = 0.5
 local navigation
 local replacing -- { cluster, timer } while waiting for the number to replace
 local modal
@@ -346,16 +343,18 @@ local function badgeEntries()
   return entries
 end
 
-local function startBadges()
-  if not config.badges then return end
-  ui.showCornerBadges(badgeEntries())
-  badgeTimer = hs.timer.doEvery(BADGE_SECONDS, function() ui.showCornerBadges(badgeEntries()) end)
-end
-
 local function stopBadges()
   if badgeTimer then badgeTimer:stop() end
   badgeTimer = nil
   ui.hideCornerBadges()
+end
+
+-- On screen just long enough to read which number is which window.
+local function flashBadges()
+  if config.badge_seconds <= 0 then return end
+  stopBadges()
+  ui.showCornerBadges(badgeEntries())
+  badgeTimer = hs.timer.doAfter(config.badge_seconds, stopBadges)
 end
 
 function reading.setup(userConfig)
@@ -414,7 +413,7 @@ function reading.enter()
       clusters.arrange(cluster)
       restore(cluster)
     end
-    startBadges()
+    flashBadges()
   end
   local unresolved = recovery.resolve()
   if #unresolved > 0 then recovery.reassign(unresolved, finish) else finish() end
@@ -452,10 +451,6 @@ function reading.replaceWindow()
       { keys = { settings.keyLabel(config.navigation.keys.cancel) }, text = "cancel" },
     },
   })
-end
-
-function reading.resume()
-  startBadges()
 end
 
 function reading.leave()
@@ -499,6 +494,7 @@ function reading.returnAll()
       restore(cluster)
     end)
   end
+  flashBadges()
 end
 
 function reading.pickCompanion()
