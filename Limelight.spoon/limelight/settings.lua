@@ -92,6 +92,10 @@ settings.defaults = {
 
   -- `seconds` is for the mode switch, `info_seconds` for every other message.
   toast = { position = "top", seconds = 0.8, info_seconds = 1.4 },
+
+  -- "dark", "light" or "system" (follow macOS). The menu bar item can change
+  -- it; that choice is remembered and wins over this default.
+  appearance = "dark",
 }
 
 local function isList(value)

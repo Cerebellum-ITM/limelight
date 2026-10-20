@@ -12,6 +12,7 @@ local layout = require("limelight.layout")
 local reading = require("limelight.reading")
 local recovery = require("limelight.recovery")
 local settings = require("limelight.settings")
+local theme = require("limelight.theme")
 local ui = require("limelight.ui")
 
 local CONFIG_DIR = os.getenv("HOME") .. "/.config/limelight/"
@@ -74,6 +75,7 @@ function obj:start()
   hs.window.animationDuration = 0
   clusters.load(CONFIG_DIR .. "clusters.json", config.cluster_layout)
   recovery.resolve()
+  theme.setup(config.appearance)
   ui.setup(config, CONFIG_DIR, setMode)
   reading.setup(config)
 
