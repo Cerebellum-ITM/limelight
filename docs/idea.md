@@ -1,0 +1,275 @@
+# Limelight
+
+> A macOS window manager for people who keep many windows open at
+> "monitoring size" and occasionally need one of them big enough to read.
+
+Status: **idea / pre-prototype**. Everything below is a starting point to
+experiment with, not a fixed spec. Points marked **[open]** are undecided;
+points marked **[experiment]** are decided enough to build, but expected to
+change once we use them.
+
+---
+
+## 1. Problem
+
+I run several Claude Desktop windows (plus other apps) side by side, each
+sized small so I can watch its status at a glance. When one of them needs
+attention, the monitoring size is too small to actually read or work in.
+
+Today the options are bad:
+
+- Resize the window by hand, then resize it back: slow, and the original
+  layout is lost.
+- Use a tiling/snapping tool (Rectangle, etc.): good for placing *one*
+  window, but it has no notion of "this group of windows has a home layout,
+  temporarily blow one up, then put everything back".
+
+Limelight is built around that flow: a set of windows with a remembered
+layout, one of which can be put "in the limelight" and returned instantly.
+
+The name: a theater spotlight on the one window that has the stage right now.
+
+## 2. Core concepts
+
+| Concept | Meaning |
+|---|---|
+| **Mode** | The app is always in exactly one mode. You *switch* modes; there is no "off" or "exit". |
+| **Layout mode** | Rectangle-like placement of the focused window. |
+| **Reading mode** | Works on clusters: enlarge one bound window, return it. |
+| **Cluster** | A set of bound windows + their saved layout + a reading zone, all on **one** monitor. |
+| **Reading zone** | The area an enlarged window takes (default: the whole visible screen of the cluster's monitor). |
+| **Preset** | A named, saved cluster layout that can be re-applied. |
+| **Hyper** | The modifier for every shortcut. Assumed already configured (Karabiner / Hyperkey). |
+
+### Mode feedback
+
+- On every mode switch, a **toast** shows the new mode.
+  **[open]** top or bottom of the screen; which monitor (focused one, or all).
+- The **menu bar** always shows the current mode.
+
+## 3. Layout mode
+
+Moves or cycles **only the focused window** through preset positions.
+It never touches other windows.
+
+Layout shortcuts use their own modifier, **`Move`**, not Hyper, so Hyper
+stays reserved for window numbers and mode switching (see §8).
+**[open]** which physical modifier `Move` is (e.g. `Ctrl+Opt`).
+
+**[experiment]** Proposed positions:
+
+- `Move+5` — full screen (maximized, not native fullscreen).
+- `Move+4` / `Move+6` — left / right; repeat cycles `1/2 → 1/3 → 2/3`.
+- `Move+8` / `Move+2` — top / bottom half, same cycling.
+- `Move+7/9/1/3` — quadrants (numpad-style corners).
+
+**[open]** Whether layout mode also offers "move to next monitor" and
+"center", and whether it shares keys with reading mode at all (see §8).
+
+## 4. Clusters
+
+- A cluster lives on **one monitor**. Several clusters can exist, e.g.
+  one per monitor.
+- **Bind / unbind**: a single `Hyper+key` toggles the focused window in or
+  out of the cluster of the monitor it is on. Binding records the window's
+  current frame as its home position.
+- Windows that are not bound (e.g. Safari) are **never touched** by
+  reading mode.
+- **Saving** the layout is an explicit shortcut. Nothing is saved
+  implicitly.
+
+### Numbering
+
+**[experiment]** Windows are numbered **spatially** inside the cluster's
+saved layout: left-to-right, then top-to-bottom. The numbers follow the
+saved layout, not the windows' current positions, so they stay stable while
+reading mode moves things around.
+
+### Window identity and recovery
+
+Window IDs die with the window (app relaunch, crash, power cut), so a
+cluster cannot rely on them alone. Each slot of a cluster stores:
+
+- its frame (the saved position),
+- the app (bundle ID),
+- a title hint (last seen title; weak, Claude titles change).
+
+When a cluster's windows are gone (e.g. after a reboot), recovery works by
+**counting per app**:
+
+1. **Auto-match**: the cluster had 4 Claude windows and there are exactly
+   4 Claude windows now → assign them to the slots (use title hints when
+   they match, otherwise current position order) and restore the layout.
+2. **Quick reassign**: the count does not match, or the match is
+   ambiguous → a reassign flow walks the empty slots one by one ("slot 2
+   of 4: pick a window"), with a chooser filtered to that app. One
+   keystroke per slot.
+
+**[open]** Whether auto-match runs silently on its own (app relaunch
+detected) or only when the user re-enters reading mode / triggers it.
+
+### Other open points
+
+**[open]**
+
+- Max cluster size (the number keys give 1–9).
+- What happens when a bound window closes: drop it and renumber, or leave
+  a hole?
+
+## 5. Reading mode
+
+### Entering
+
+1. The cluster on each monitor is **restored to its saved layout**, even if
+   windows were moved in the meantime or other windows were brought on
+   top of it.
+2. Each bound window shows a **number overlay** (its index in the cluster).
+   **[open]** Overlays visible permanently while in reading mode, or only
+   for a few seconds / while Hyper is held.
+
+### Keys
+
+| Key | Action |
+|---|---|
+| `Hyper+N` | Enlarge window N over the reading zone (on top, covers the others; **no reflow** of the rest). |
+| `Hyper+N` again | Return window N to its place. |
+| `Hyper+M` (another number) | Return the current one, enlarge M. |
+| `Hyper+0` / `Hyper+Esc` | Return everything to its place. |
+
+`Hyper+5` is deliberately **not** "full screen" here, because the numbers
+are window indices in this mode.
+
+### Rules
+
+- An enlarged window stays enlarged until explicitly returned.
+- **Manual moves** made while in reading mode are **discarded** on return
+  / re-entry. Only the explicit save shortcut changes the saved layout.
+- **[experiment]** Which cluster `Hyper+N` targets when there are several
+  (e.g. one cluster per monitor, each with its own window 2) is a
+  **setting** with two values, both built in the prototype to compare:
+  - `focus`: the cluster on the monitor of the focused window,
+  - `mouse`: the cluster on the monitor under the mouse.
+
+  Global numbering across clusters was discarded: it caps the total at
+  9 windows and is harder to remember.
+
+### Switching to layout mode
+
+The enlarged window **stays enlarged**. Switching modes does not restore
+anything; re-entering reading mode does.
+
+## 6. Temporary split (window search)
+
+While a window is enlarged in reading mode:
+
+1. `Hyper+Space` opens a **window search** with previews (thumbnails)
+   covering **any app on any monitor**, bound or not.
+2. The chosen window **docks beside** the reading window (the reading zone
+   is split, e.g. 50/50).
+3. When dismissed, the docked window **returns to its original frame and
+   monitor**, and the reading window takes the whole zone again.
+
+**[open]**
+
+- Split ratio and side (fixed 50/50 right, or cycle like layout mode).
+- Dismiss key (`Hyper+Space` again? `Hyper+Esc` dismisses only the split
+  first, a second press returns everything?).
+- Search UI: fuzzy filter by app name + window title; previews may be
+  expensive, so the prototype can start with text only.
+- Whether more than one docked window is allowed (proposal: no).
+
+## 7. Presets
+
+- A preset is a **named cluster layout**: which windows, and where.
+- Save current cluster as preset; re-apply a preset by name (chooser).
+- **[open]** How a preset finds its windows again (same identity problem as
+  §4). A realistic first version: a preset stores frames by slot, and
+  re-applying maps the cluster's current windows onto those slots in order.
+
+## 8. Keybinding map (proposed)
+
+**[experiment]** — expect this to change.
+
+### Principles
+
+- **Every binding is configurable** (one config file mapping actions to
+  keys). This is a requirement from the first prototype, not a later
+  setting.
+- **Hyper is kept small**: window numbers plus a few mode/cluster keys.
+- **Layout positions use a separate modifier** (`Move`, see §3).
+
+### Direct shortcuts
+
+| Key | Action |
+|---|---|
+| `Hyper+W` | Toggle mode (layout ↔ reading). Entering reading mode restores the cluster. |
+| `Hyper+1..9` | Reading mode: enlarge / return window N |
+| `Hyper+0` / `Hyper+Esc` | Reading mode: return all |
+| `Hyper+B` | Bind / unbind focused window |
+| `Hyper+S` | Save cluster layout |
+| `Hyper+Space` | Window search → temporary split (only while a window is enlarged) |
+| `Hyper+P` | Preset chooser (save / apply) |
+| `Move+…` | Layout positions (§3) |
+
+### Navigation state (key capture)
+
+Entering reading mode also opens a short-lived **navigation state** where
+plain keys work without Hyper:
+
+| Key | Action |
+|---|---|
+| `Q` / `W` (or `←` / `→`) | Move the highlight to the previous / next cluster window |
+| `1..9` | Jump the highlight to window N |
+| `Enter` (or a mouse click) | Enlarge the highlighted window and **leave** the navigation state |
+| `Esc` | Leave the navigation state without changes |
+
+Leaving the navigation state does **not** leave reading mode: it only
+stops intercepting plain keys, so typing goes to the apps again. The
+`Hyper+N` shortcuts keep working in reading mode either way.
+
+While the navigation state is active, a visible cue (border around the
+highlighted window, toast/menu bar label) must make it obvious that keys
+are being captured, plus an inactivity timeout so typing is never eaten
+by surprise.
+
+**[open]**
+
+- Whether `Hyper+W` always opens the navigation state, or a separate key
+  does.
+- **[experiment]** Live preview: moving the highlight enlarges the
+  highlighted window to a **preview size** (~60% of the reading zone) so
+  it can be read before committing; `Enter` makes it full size. If the
+  extra `Enter` turns out to be annoying, an option can make the preview
+  full size directly. Preview size is configurable.
+- Conflicts with existing Hyper bindings the user already has.
+
+## 9. Prototype scope
+
+Goal: validate the **flow**, not build the product. Use it for real work for
+a few days and see which decisions survive.
+
+**In scope**
+
+- Configurable keybindings from a config file.
+- Two modes with toast + menu bar indicator.
+- Layout mode: focused-window positions with cycling.
+- One cluster per monitor; bind/unbind; explicit save; spatial numbering.
+- Reading mode: restore on entry, number overlays, enlarge/return/switch,
+  return all, navigation state.
+- Recovery after relaunch: auto-match by app count, quick reassign.
+- Temporary split with a text-only window chooser (no thumbnails).
+- In-memory or simple JSON persistence of clusters.
+
+**Out of scope (for now)**
+
+- Window previews in the search.
+- Presets (keep the data model ready for them).
+- Animations, settings UI, onboarding.
+
+**Questions the prototype should answer**
+
+1. Is "always in a mode" better than a one-shot "zoom this" shortcut?
+2. Do number overlays carry their weight, or is spatial memory enough?
+3. Is discarding manual moves in reading mode freeing or annoying?
+4. Is the temporary split used often enough to justify a window search?
+5. Does one-cluster-per-monitor match how the windows are actually arranged?
