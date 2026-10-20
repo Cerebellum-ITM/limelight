@@ -108,8 +108,8 @@ records the window's current frame, a save key (unbound by default; set
 `keys.save` in the config) stores the arrangement made
 by hand, and windows are numbered by position. Nothing is saved implicitly.
 
-**[open]** A shortcut to swap two windows' positions in the grid, so the
-order can change without unbinding.
+To change the order, `Hyper+R` with a window's number lists the other
+cluster windows first; picking one swaps the two cells.
 
 ### Window identity and recovery
 
@@ -256,7 +256,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 |---|---|
 | `Hyper+W` | Toggle mode (layout ↔ reading). Entering reading mode restores the cluster. |
 | `Hyper+N` | Reading mode: open / close the navigation state |
-| `Hyper+R` | Reading mode: replace a cluster window (press its number, then pick the new window in the search; it keeps the grid cell, and the old window's companions and layout cycle are dropped) |
+| `Hyper+R` | Reading mode: replace a cluster window (press its number, then pick the new window in the search; it keeps the grid cell, and the old window's companions and layout cycle are dropped; the other cluster windows are listed first, and picking one swaps the two cells) |
 | `Hyper+1..9` | Reading mode: enlarge window N / cycle its layouts |
 | `Hyper+0` | Reading mode: return all / send the cluster behind / bring it back |
 | `Hyper+B` | Bind / unbind focused window |

@@ -57,7 +57,7 @@ Reading mode:
 | Key | Action |
 |---|---|
 | `Hyper+1..9` | Enlarge window N |
-| `Hyper+R` | Replace a cluster window: press its number, then pick the window that takes its place in the grid |
+| `Hyper+R` | Replace a cluster window: press its number, then pick the window that takes its place in the grid; picking another cluster window (listed first) swaps the two |
 | `Hyper+0` | Return everything to its place; again sends the cluster behind the other windows on its screen; again brings it back on top |
 | `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
 | `Hyper+Space` | While a window is enlarged: search any window (type to filter by app or title, arrows to move, `Cmd+1..9` or `Enter` to pick; a snapshot of the highlighted one shows beside the list) and add it as a companion; pick it again to remove it |

@@ -147,6 +147,19 @@ function clusters.replace(slot, window)
   clusters.persist()
 end
 
+-- Windows trade cells: in a grid the cell follows the slot's place in the
+-- list, while a saved layout keeps each frame where it was.
+function clusters.swap(cluster, first, second)
+  local slots = cluster.slots
+  slots[first], slots[second] = slots[second], slots[first]
+  if layoutMode == "grid" then
+    clusters.arrange(cluster)
+  else
+    slots[first].frame, slots[second].frame = slots[second].frame, slots[first].frame
+  end
+  clusters.persist()
+end
+
 function clusters.removeSlot(cluster, slot)
   for index, candidate in ipairs(cluster.slots) do
     if candidate == slot then
