@@ -359,6 +359,8 @@ function reading.editLayouts()
     layouts = config.stage.layouts,
     selected = slot.cycle or config.stage.default_cycle,
     title = slot.title,
+    bundleID = slot.bundleID,
+    companions = #liveCompanions(slot),
     screen = clusters.screenOf(cluster) or hs.screen.mainScreen(),
     onChange = function(cycle)
       slot.cycle = cycle

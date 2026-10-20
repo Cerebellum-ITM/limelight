@@ -1,20 +1,18 @@
 local settings = require("limelight.settings")
+local theme = require("limelight.theme")
 
 local radial = {}
 
-local RADIUS = 200
-local ITEM = { w = 160, h = 110 }
-local SIZE = (RADIUS + ITEM.w) * 2
-local PANEL_COLOR = { white = 0.05, alpha = 0.96 }
-local ITEM_COLOR = { white = 0.12, alpha = 1 }
-local ON_COLOR = { red = 1, green = 0.75, blue = 0.2, alpha = 1 }
-local OFF_COLOR = { white = 0.35, alpha = 1 }
-local CURSOR_COLOR = { white = 1, alpha = 1 }
-local SIDE_ALPHA = 0.45
+-- dial plus hint pill, inside a transparent margin for their shadows
+-- (web/radial.css)
+local SIZE = { w = 520, h = 566 }
+local ICON_SIZE = { w = 44, h = 44 }
 
 local modal
 local idleTimer
-local canvas
+local webview
+local hints
+local timeout
 local current
 
 local function isSelected(id)
@@ -24,90 +22,8 @@ local function isSelected(id)
   return false
 end
 
--- Items sit on a circle, the first one at twelve o'clock.
-local function itemFrame(index, count)
-  local angle = -math.pi / 2 + (index - 1) * 2 * math.pi / count
-  local centerX = SIZE / 2 + RADIUS * math.cos(angle)
-  local centerY = SIZE / 2 + RADIUS * math.sin(angle)
-  return { x = centerX - ITEM.w / 2, y = centerY - ITEM.h / 2, w = ITEM.w, h = ITEM.h }
-end
-
-local function unitIn(box, unit)
-  return { x = box.x + unit[1] * box.w, y = box.y + unit[2] * box.h, w = unit[3] * box.w, h = unit[4] * box.h }
-end
-
-local function itemElements(index, layout, box)
-  local color = isSelected(layout.id) and ON_COLOR or OFF_COLOR
-  local diagram = { x = box.x + 25, y = box.y + 14, w = box.w - 50, h = box.h - 52 }
-  local list = {}
-  if index == current.cursor then
-    table.insert(list, {
-      type = "rectangle",
-      action = "stroke",
-      strokeColor = CURSOR_COLOR,
-      strokeWidth = 2,
-      roundedRectRadii = { xRadius = 14, yRadius = 14 },
-      frame = { x = box.x - 7, y = box.y - 7, w = box.w + 14, h = box.h + 14 },
-    })
-  end
-  for _, element in ipairs({
-    {
-      id = layout.id,
-      type = "rectangle",
-      action = "strokeAndFill",
-      fillColor = ITEM_COLOR,
-      strokeColor = color,
-      strokeWidth = isSelected(layout.id) and 4 or 2,
-      roundedRectRadii = { xRadius = 10, yRadius = 10 },
-      frame = box,
-      trackMouseDown = true,
-    },
-    { type = "rectangle", action = "fill", fillColor = color, frame = unitIn(diagram, layout.main) },
-  }) do
-    table.insert(list, element)
-  end
-  if layout.side then
-    local sideColor = { red = color.red, green = color.green, blue = color.blue, white = color.white, alpha = SIDE_ALPHA }
-    table.insert(list, { type = "rectangle", action = "fill", fillColor = sideColor, frame = unitIn(diagram, layout.side) })
-  end
-  table.insert(list, {
-    type = "text",
-    text = index .. "  " .. layout.label,
-    textSize = 14,
-    textColor = { white = 1 },
-    textAlignment = "center",
-    frame = { x = box.x, y = box.y + box.h - 32, w = box.w, h = 24 },
-  })
-  return list
-end
-
-local function elements()
-  local list = {
-    {
-      type = "circle",
-      action = "fill",
-      fillColor = PANEL_COLOR,
-      center = { x = SIZE / 2, y = SIZE / 2 },
-      radius = RADIUS + ITEM.h,
-    },
-    {
-      type = "text",
-      text = current.title,
-      textSize = 16,
-      textColor = { white = 0.9 },
-      textAlignment = "center",
-      frame = { x = SIZE / 2 - 120, y = SIZE / 2 - 30, w = 240, h = 60 },
-    },
-  }
-  for index, layout in ipairs(current.layouts) do
-    for _, element in ipairs(itemElements(index, layout, itemFrame(index, #current.layouts))) do
-      table.insert(list, element)
-    end
-  end
-  return list
-end
-
--- The cycle keeps catalog order, and never ends up empty.
+-- The cycle keeps catalog order, and never ends up empty; returns whether the
+-- toggle happened.
 local function toggle(id)
   local selected = {}
   for _, layout in ipairs(current.layouts) do
@@ -115,13 +31,28 @@ local function toggle(id)
     if layout.id == id then on = not on end
     if on then table.insert(selected, layout.id) end
   end
-  if #selected == 0 then return end
+  if #selected == 0 then return false end
   current.selected = selected
   current.onChange(selected)
+  return true
 end
 
 local function redraw()
-  canvas:replaceElements(elements())
+  local layouts = {}
+  for _, layout in ipairs(current.layouts) do
+    table.insert(layouts, { id = layout.id, label = layout.label, main = layout.main, side = layout.side })
+  end
+  webview:evaluateJavaScript("ll.render(" .. hs.json.encode({
+    theme = theme.appearance(),
+    title = current.title,
+    icon = current.icon,
+    layouts = layouts,
+    selected = current.selected,
+    cursor = current.cursor,
+    companions = current.companions or 0,
+    timeout = timeout,
+    hints = hints,
+  }) .. ")")
   idleTimer:start()
 end
 
@@ -129,8 +60,9 @@ local function toggleAt(index)
   local layout = current.layouts[index]
   if not layout then return end
   current.cursor = index
-  toggle(layout.id)
+  local toggled = toggle(layout.id)
   redraw()
+  if not toggled then webview:evaluateJavaScript("ll.shake(" .. index .. ")") end
 end
 
 local function move(delta)
@@ -138,10 +70,13 @@ local function move(delta)
   redraw()
 end
 
+--- Binds the radial's keys and loads its page into a hidden webview, so
+--- opening it never waits for WebKit to start.
 function radial.setup(config)
   local keys = config.navigation.keys
+  timeout = config.navigation.timeout_seconds
   modal = hs.hotkey.modal.new()
-  idleTimer = hs.timer.delayed.new(config.navigation.timeout_seconds, function() radial.close() end)
+  idleTimer = hs.timer.delayed.new(timeout, function() radial.close() end)
   local function bind(value, fn)
     settings.eachKey(value, config.modifiers, function(mods, key) modal:bind(mods, key, fn) end)
   end
@@ -156,40 +91,55 @@ function radial.setup(config)
   end
   bind(keys.confirm, function() radial.close() end)
   bind(keys.cancel, function() radial.close() end)
+
+  local jump = settings.keyLabel(settings.numbered(keys.jump, 1))
+  hints = {
+    { keys = { settings.keyLabel(keys.previous), settings.keyLabel(keys.next) }, text = "move" },
+    { keys = { settings.keyLabel(keys.toggle) }, text = "toggle" },
+    { keys = { jump .. "–" .. #config.stage.layouts }, text = "toggle" },
+    { keys = { settings.keyLabel(keys.confirm) }, text = "done" },
+  }
+
+  local port = hs.webview.usercontent.new("limelight")
+  port:setCallback(function(message)
+    if current and message.body.type == "toggle" then toggleAt(message.body.index) end
+  end)
+  webview = hs.webview.new({ x = 0, y = 0, w = SIZE.w, h = SIZE.h }, {}, port)
+  webview:windowStyle(hs.webview.windowMasks.borderless)
+  webview:transparent(true)
+  webview:shadow(false)
+  webview:level(hs.drawing.windowLevels.overlay)
+  webview:behaviorAsLabels({ "canJoinAllSpaces" })
+  webview:url("file://" .. theme.root .. "web/radial.html")
 end
 
 function radial.isOpen()
-  return canvas ~= nil
+  return current ~= nil
 end
 
 --- Shows the layout catalog around the center of `screen`. Arrows (or Q/W)
 --- move a cursor, Space toggles the item under it, a number toggles that item
 --- directly, a click toggles the clicked one; Enter, Escape or a few idle
 --- seconds close it. `onChange` receives the new list of layout IDs after
---- every toggle.
+--- every toggle. `companions` (a count) dims the layouts that need one, and
+--- `bundleID` puts the window's app icon over its title.
 function radial.show(options)
   current = options
   current.cursor = 1
+  local icon = options.bundleID and hs.image.imageFromAppBundle(options.bundleID)
+  current.icon = icon and icon:setSize(ICON_SIZE):encodeAsURLString(true) or nil
   local area = options.screen:frame()
-  canvas = hs.canvas.new({ x = area.x + (area.w - SIZE) / 2, y = area.y + (area.h - SIZE) / 2, w = SIZE, h = SIZE })
-  canvas:level(hs.canvas.windowLevels.overlay)
-  canvas:mouseCallback(function(_, message, id)
-    if message ~= "mouseDown" or type(id) ~= "string" then return end
-    for index, layout in ipairs(current.layouts) do
-      if layout.id == id then toggleAt(index) end
-    end
-  end)
-  canvas:show()
-  modal:enter()
+  webview:frame({ x = area.x + (area.w - SIZE.w) / 2, y = area.y + (area.h - SIZE.h) / 2, w = SIZE.w, h = SIZE.h })
   redraw()
+  webview:show()
+  modal:enter()
 end
 
 function radial.close()
-  if not canvas then return end
+  if not current then return end
   idleTimer:stop()
   modal:exit()
-  canvas:delete()
-  canvas = nil
+  webview:hide()
   current = nil
 end
 

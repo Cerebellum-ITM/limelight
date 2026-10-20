@@ -1,4 +1,5 @@
 local clusters = require("limelight.clusters")
+local settings = require("limelight.settings")
 local theme = require("limelight.theme")
 
 local ui = {}
@@ -220,20 +221,12 @@ local function present(size, elements, seconds)
   end)
 end
 
-local KEY_GLYPHS = { left = "←", right = "→", up = "↑", down = "↓", ["return"] = "↵", padenter = "⌤", escape = "esc" }
-
-local function keyLabel(value)
-  local spec = type(value) == "string" and value or value[1]
-  local key = spec:match("[^+]+$")
-  return KEY_GLYPHS[key] or (#key == 1 and key:upper() or key)
-end
-
 local function plural(count, word)
   return count .. " " .. word .. (count == 1 and "" or "s")
 end
 
 local function menuStatus()
-  if capturing then return "Navigating · " .. keyLabel(navigationConfig.keys.cancel) .. " stops key capture" end
+  if capturing then return "Navigating · " .. settings.keyLabel(navigationConfig.keys.cancel) .. " stops key capture" end
   local screen = hs.screen.mainScreen()
   local cluster = clusters.forScreen(screen)
   return TITLES[currentMode] .. " · " .. plural(cluster and #cluster.slots or 0, "window") .. " · " .. screen:name()
@@ -472,9 +465,9 @@ local function capturePill(area, count, highlighted)
   local colors = theme.overlay
   local keys = navigationConfig.keys
   local groups = {
-    { keys = { keyLabel(keys.previous), keyLabel(keys.next) }, text = "move" },
-    { keys = { keyLabel(keys.confirm) }, text = "enlarge" },
-    { keys = { keyLabel(keys.cancel) }, text = "leave" },
+    { keys = { settings.keyLabel(keys.previous), settings.keyLabel(keys.next) }, text = "move" },
+    { keys = { settings.keyLabel(keys.confirm) }, text = "enlarge" },
+    { keys = { settings.keyLabel(keys.cancel) }, text = "leave" },
   }
   local title = "Navigating"
   local titleWidth = math.ceil(theme.textSize(title, theme.font.semibold, 13).w)

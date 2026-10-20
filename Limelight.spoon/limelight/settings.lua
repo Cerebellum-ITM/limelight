@@ -124,6 +124,14 @@ function settings.numbered(value, number)
   return specs
 end
 
+local KEY_GLYPHS = { left = "←", right = "→", up = "↑", down = "↓", ["return"] = "↵", padenter = "⌤", escape = "esc" }
+
+-- How a binding's first spec reads on screen: "q" -> "Q", "return" -> "↵".
+function settings.keyLabel(value)
+  local key = specsOf(value)[1]:match("[^+]+$")
+  return KEY_GLYPHS[key] or (#key == 1 and key:upper() or key)
+end
+
 function settings.eachKey(value, modifiers, callback)
   local specs = specsOf(value)
   for _, spec in ipairs(specs) do

@@ -64,3 +64,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Cmd+1..9` picks a row, the snapshot of the highlighted window sits beside
   the list, and reassigning shows which slot is being filled and what
   removing it does.
+- The layouts radial follows the visual proposal: tiles with a check for the
+  layouts in the cycle, the cycle in order around the window's title, layouts
+  that need a companion dimmed while there is none, a ring that counts down
+  to the auto-close, and a shake when a toggle would empty the cycle.
