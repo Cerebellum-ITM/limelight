@@ -48,10 +48,7 @@ local function setMode(next, resuming)
   setEnabled(modeKeys[mode], true)
   hs.settings.set(MODE_KEY, mode)
   ui.setMode(mode)
-  if resuming then
-    if mode == "reading" then reading.resume() end
-    return
-  end
+  if resuming then return end
   ui.modeToast(mode)
   if mode == "reading" then reading.enter() end
 end

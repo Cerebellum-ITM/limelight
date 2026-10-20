@@ -47,7 +47,7 @@ The name: a theater spotlight on the one window that has the stage right now.
   **[open]** top or bottom of the screen; which monitor (focused one, or all).
 - The **menu bar** always shows the current mode.
 - The mode is remembered across restarts; starting in reading mode only
-  re-enables its keys and badges, it does not move windows.
+  re-enables its keys, it does not move windows.
 - Notices can sit at the top, center or bottom, at a chosen distance from
   the edge (menu bar item → Notices).
 
@@ -276,12 +276,12 @@ pictures cost roughly 30-60 ms per window before the switch starts.
 
 ### Grid badges
 
-While the reading grid is in view (nothing enlarged on that screen), each
-cluster window keeps a small number badge at its corner nearest the middle
-of the screen, so in a 2x2 grid the numbers gather where the windows meet.
-The focused window's badge takes the accent, which makes `Hyper+Tab` easy to
-follow. Badges hide while a window is enlarged, while navigation or replace
-draw their own, and while the cluster is sent behind.
+On entering reading mode and on returning to the grid with `Hyper+0`, each
+cluster window shows a small number badge for a few seconds
+(`badge_seconds`, 3 by default) at its corner nearest the middle of the
+screen, so in a 2x2 grid the numbers gather where the windows meet. The
+focused window's badge takes the accent. Kept on screen permanently they
+got in the way of the windows' own controls.
 
 ### Navigation state (key capture)
 

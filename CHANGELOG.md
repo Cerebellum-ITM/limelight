@@ -15,8 +15,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   reading mode does not move any window.
 - The menu bar item's Notices menu moves notices to the top, center or bottom
   and sets their distance from the edge; the choice is remembered.
-- The reading grid keeps a small number badge on each cluster window, at the
-  corner nearest the middle of the screen; the focused one takes the accent.
+- Entering reading mode or returning to the grid shows a small number badge
+  on each cluster window for a few seconds, at the corner nearest the middle
+  of the screen; the focused one takes the accent.
 - `Hyper+Tab` with nothing enlarged moves focus through the cluster windows.
 - `Hyper+R` in reading mode replaces a cluster window: press its number, then
   pick the window that takes its place in the grid.
