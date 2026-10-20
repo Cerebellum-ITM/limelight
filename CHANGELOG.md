@@ -21,5 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Cluster windows are laid out in a grid sized to their number and
   numbered in binding order; the hand-saved layout stays available with
   `cluster_layout = "saved"`.
+- `Hyper+Esc` no longer returns all windows: it contains the macOS force
+  quit shortcut. `Hyper+0` remains.
 - Layout positions use Hyper by default instead of Ctrl+Opt; the mode decides
   whether a number moves the focused window or selects a cluster window.

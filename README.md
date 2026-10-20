@@ -55,7 +55,7 @@ Reading mode:
 | Key | Action |
 |---|---|
 | `Hyper+1..9` | Enlarge window N; again to return it |
-| `Hyper+0` / `Hyper+Esc` | Return everything to its place |
+| `Hyper+0` | Return everything to its place |
 | `Hyper+Space` | While a window is enlarged: dock another window beside it; again to undock |
 
 Right after entering reading mode, plain keys are captured for a few seconds:

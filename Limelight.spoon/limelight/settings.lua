@@ -17,7 +17,8 @@ settings.defaults = {
     bind = "hyper+b",
     save = "hyper+s",
     window = { "hyper+%d", "hyper+pad%d" },
-    return_all = { "hyper+0", "hyper+pad0", "hyper+escape" },
+    -- not hyper+escape: it contains cmd+alt+shift+escape, the macOS force quit
+    return_all = { "hyper+0", "hyper+pad0" },
     split = "hyper+space",
   },
 

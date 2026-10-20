@@ -143,7 +143,7 @@ detected) or only when the user re-enters reading mode / triggers it.
 | `Hyper+N` | Enlarge window N over the reading zone (on top, covers the others; **no reflow** of the rest). |
 | `Hyper+N` again | Return window N to its place. |
 | `Hyper+M` (another number) | Return the current one, enlarge M. |
-| `Hyper+0` / `Hyper+Esc` | Return everything to its place. |
+| `Hyper+0` | Return everything to its place. |
 
 `Hyper+5` is deliberately **not** "full screen" here, because the numbers
 are window indices in this mode.
@@ -181,7 +181,7 @@ While a window is enlarged in reading mode:
 **[open]**
 
 - Split ratio and side (fixed 50/50 right, or cycle like layout mode).
-- Dismiss key (`Hyper+Space` again? `Hyper+Esc` dismisses only the split
+- Dismiss key (`Hyper+Space` again? `Hyper+0` dismisses only the split
   first, a second press returns everything?).
 - Search UI: fuzzy filter by app name + window title; previews may be
   expensive, so the prototype can start with text only.
@@ -214,7 +214,7 @@ While a window is enlarged in reading mode:
 |---|---|
 | `Hyper+W` | Toggle mode (layout ↔ reading). Entering reading mode restores the cluster. |
 | `Hyper+1..9` | Reading mode: enlarge / return window N |
-| `Hyper+0` / `Hyper+Esc` | Reading mode: return all |
+| `Hyper+0` | Reading mode: return all |
 | `Hyper+B` | Bind / unbind focused window |
 | `Hyper+S` | Save cluster layout (saved layout only) |
 | `Hyper+Space` | Window search → temporary split (only while a window is enlarged) |
