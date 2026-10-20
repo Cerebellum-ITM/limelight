@@ -88,7 +88,7 @@ function obj:start()
   end
 
   for index = 1, 9 do
-    hotkeys(modeKeys.reading, string.format(config.keys.window, index), function()
+    hotkeys(modeKeys.reading, settings.numbered(config.keys.window, index), function()
       reading.toggleWindow(index)
     end)
   end

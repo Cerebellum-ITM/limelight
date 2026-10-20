@@ -16,3 +16,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   bind/save, recovery of windows after an app relaunch, enlarge and return,
   navigation with preview, and a temporary split with a window chooser.
 - Install script and user config file with configurable keybindings.
+- Numeric keypad keys work everywhere the number row does: window numbers,
+  return all, navigation jump and confirm, and layout positions.

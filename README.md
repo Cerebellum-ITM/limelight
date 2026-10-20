@@ -57,6 +57,9 @@ Right after entering reading mode, plain keys are captured for a few seconds:
 `Q`/`W` or arrows move a highlight that previews the window at 60%, `1..9`
 jump to a window, `Enter` (or a click) enlarges it, `Esc` cancels.
 
+Every number key also works from the numeric keypad (`pad1`..`pad9`, `pad0`,
+`padenter`), so a laptop and an external keyboard behave the same.
+
 Every key and setting can be changed in `~/.config/limelight/config.lua`; the
 defaults are in [settings.lua](Limelight.spoon/limelight/settings.lua).
 

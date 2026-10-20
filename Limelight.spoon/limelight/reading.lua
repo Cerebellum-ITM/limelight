@@ -161,7 +161,7 @@ function reading.setup(userConfig)
   bind(keys.confirm, function() stopNavigation(false) end)
   bind(keys.cancel, function() stopNavigation(true) end)
   for index = 1, 9 do
-    bind(string.format(keys.jump, index), function() highlight(index) end)
+    bind(settings.numbered(keys.jump, index), function() highlight(index) end)
   end
 
   if config.navigation.confirm_on_click then

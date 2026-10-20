@@ -2,7 +2,8 @@ local settings = {}
 
 -- Key specs are strings like "hyper+w" or "move+4". A name defined under
 -- `modifiers` expands to its list; any other name is passed to hs.hotkey as is
--- ("cmd", "alt", ...). A value may also be a list of specs.
+-- ("cmd", "alt", ...). A value may also be a list of specs. Keypad keys are
+-- "pad0".."pad9" and "padenter".
 settings.defaults = {
   modifiers = {
     hyper = { "cmd", "alt", "ctrl", "shift" },
@@ -13,8 +14,8 @@ settings.defaults = {
     toggle_mode = "hyper+w",
     bind = "hyper+b",
     save = "hyper+s",
-    window = "hyper+%d",
-    return_all = { "hyper+0", "hyper+escape" },
+    window = { "hyper+%d", "hyper+pad%d" },
+    return_all = { "hyper+0", "hyper+pad0", "hyper+escape" },
     split = "hyper+space",
   },
 
@@ -23,8 +24,8 @@ settings.defaults = {
     keys = {
       previous = { "q", "left" },
       next = { "w", "right" },
-      jump = "%d",
-      confirm = "return",
+      jump = { "%d", "pad%d" },
+      confirm = { "return", "padenter" },
       cancel = "escape",
     },
     -- Share of the reading zone a highlighted window takes; 1 skips the preview.
@@ -39,15 +40,15 @@ settings.defaults = {
     -- Frames are { x, y, w, h } as fractions of the screen; repeating a key
     -- cycles through its frames.
     positions = {
-      full = { keys = "move+5", frames = { { 0, 0, 1, 1 } } },
-      left = { keys = "move+4", frames = { { 0, 0, 1 / 2, 1 }, { 0, 0, 1 / 3, 1 }, { 0, 0, 2 / 3, 1 } } },
-      right = { keys = "move+6", frames = { { 1 / 2, 0, 1 / 2, 1 }, { 2 / 3, 0, 1 / 3, 1 }, { 1 / 3, 0, 2 / 3, 1 } } },
-      top = { keys = "move+8", frames = { { 0, 0, 1, 1 / 2 }, { 0, 0, 1, 1 / 3 }, { 0, 0, 1, 2 / 3 } } },
-      bottom = { keys = "move+2", frames = { { 0, 1 / 2, 1, 1 / 2 }, { 0, 2 / 3, 1, 1 / 3 }, { 0, 1 / 3, 1, 2 / 3 } } },
-      top_left = { keys = "move+7", frames = { { 0, 0, 1 / 2, 1 / 2 } } },
-      top_right = { keys = "move+9", frames = { { 1 / 2, 0, 1 / 2, 1 / 2 } } },
-      bottom_left = { keys = "move+1", frames = { { 0, 1 / 2, 1 / 2, 1 / 2 } } },
-      bottom_right = { keys = "move+3", frames = { { 1 / 2, 1 / 2, 1 / 2, 1 / 2 } } },
+      full = { keys = { "move+5", "move+pad5" }, frames = { { 0, 0, 1, 1 } } },
+      left = { keys = { "move+4", "move+pad4" }, frames = { { 0, 0, 1 / 2, 1 }, { 0, 0, 1 / 3, 1 }, { 0, 0, 2 / 3, 1 } } },
+      right = { keys = { "move+6", "move+pad6" }, frames = { { 1 / 2, 0, 1 / 2, 1 }, { 2 / 3, 0, 1 / 3, 1 }, { 1 / 3, 0, 2 / 3, 1 } } },
+      top = { keys = { "move+8", "move+pad8" }, frames = { { 0, 0, 1, 1 / 2 }, { 0, 0, 1, 1 / 3 }, { 0, 0, 1, 2 / 3 } } },
+      bottom = { keys = { "move+2", "move+pad2" }, frames = { { 0, 1 / 2, 1, 1 / 2 }, { 0, 2 / 3, 1, 1 / 3 }, { 0, 1 / 3, 1, 2 / 3 } } },
+      top_left = { keys = { "move+7", "move+pad7" }, frames = { { 0, 0, 1 / 2, 1 / 2 } } },
+      top_right = { keys = { "move+9", "move+pad9" }, frames = { { 1 / 2, 0, 1 / 2, 1 / 2 } } },
+      bottom_left = { keys = { "move+1", "move+pad1" }, frames = { { 0, 1 / 2, 1 / 2, 1 / 2 } } },
+      bottom_right = { keys = { "move+3", "move+pad3" }, frames = { { 1 / 2, 1 / 2, 1 / 2, 1 / 2 } } },
     },
   },
 
@@ -80,8 +81,19 @@ function settings.merge(base, overrides)
   return result
 end
 
+local function specsOf(value)
+  return type(value) == "string" and { value } or value
+end
+
+-- Fills the "%d" in every spec of a numbered binding (window N, jump to N).
+function settings.numbered(value, number)
+  local specs = {}
+  for _, spec in ipairs(specsOf(value)) do table.insert(specs, string.format(spec, number)) end
+  return specs
+end
+
 function settings.eachKey(value, modifiers, callback)
-  local specs = type(value) == "string" and { value } or value
+  local specs = specsOf(value)
   for _, spec in ipairs(specs) do
     local parts = {}
     for part in spec:gmatch("[^+]+") do table.insert(parts, part) end
