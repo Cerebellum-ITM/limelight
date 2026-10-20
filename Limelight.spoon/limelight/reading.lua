@@ -302,6 +302,13 @@ local function replaceSlot(index)
   local taken = clusters.takenWindowIDs()
   local choices = {}
   local byID = {}
+  -- the other cluster windows come first; picking one swaps the two cells
+  for other, member in ipairs(cluster.slots) do
+    if other ~= index and member.window then
+      byID[member.window:id()] = member.window
+      table.insert(choices, { windowID = member.window:id(), swap = other, pickLabel = "Swap with window " .. other })
+    end
+  end
   for _, window in ipairs(hs.window.orderedWindows()) do
     if window:isStandard() and not taken[window:id()] then
       byID[window:id()] = window
@@ -317,7 +324,15 @@ local function replaceSlot(index)
     cancelLabel = "close",
     onChoice = function(choice)
       if not choice then return end
-      if enlarged[cluster.screenID] == slot then returnEnlarged(cluster) end
+      local current = enlarged[cluster.screenID]
+      if current == slot or (choice.swap and current == cluster.slots[choice.swap]) then returnEnlarged(cluster) end
+      if choice.swap then
+        clusters.swap(cluster, index, choice.swap)
+        place(cluster.slots[index])
+        place(cluster.slots[choice.swap])
+        cluster.slots[index].window:focus()
+        return
+      end
       clusters.replace(slot, byID[choice.windowID])
       place(slot)
       slot.window:focus()

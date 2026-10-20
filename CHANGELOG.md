@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `Hyper+R` lists the other cluster windows first; picking one swaps the two
+  cells, so the grid order can change without unbinding windows.
 - Entering reading mode with the cluster already in place and on top moves and
   focuses nothing, so switching modes quickly no longer flicks through the
   windows.
