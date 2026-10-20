@@ -265,6 +265,15 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+P` | Preset chooser (save / apply) |
 | `Move+…` | Layout positions (§3) |
 
+### Smooth switches
+
+Apps redraw while they are resized, so enlarging or switching windows used to
+read as a jolt (a PDF re-fitting its zoom). Two things hide it: the new window
+is enlarged on top before the previous one shrinks behind it, and with
+`transition = "fade"` a still picture of the windows on screen covers the
+change and fades out (about 150 ms) once they are in their new frames. The
+pictures cost roughly 30-60 ms per window before the switch starts.
+
 ### Grid badges
 
 While the reading grid is in view (nothing enlarged on that screen), each
