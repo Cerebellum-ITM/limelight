@@ -46,6 +46,8 @@ The name: a theater spotlight on the one window that has the stage right now.
 - On every mode switch, a **toast** shows the new mode.
   **[open]** top or bottom of the screen; which monitor (focused one, or all).
 - The **menu bar** always shows the current mode.
+- The mode is remembered across restarts; starting in reading mode only
+  re-enables its keys and badges, it does not move windows.
 - Notices can sit at the top, center or bottom, at a chosen distance from
   the edge (menu bar item → Notices).
 
