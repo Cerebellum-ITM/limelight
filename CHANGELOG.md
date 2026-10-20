@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   return all, navigation jump and confirm, and layout positions.
 - The window search (split and reassign) filters by app and title and shows
   a snapshot of the highlighted window, so similar windows can be told apart.
+- `Hyper+0` raises the cluster again, so a window that was docked beside the
+  enlarged one no longer stays on top of it.
 - Cluster windows are laid out in a grid sized to their number and
   numbered in binding order; the hand-saved layout stays available with
   `cluster_layout = "saved"`.

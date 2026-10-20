@@ -213,10 +213,10 @@ end
 
 function reading.returnAll()
   stopNavigation(true)
+  -- the docked window was focused last, so without restore() it would stay
+  -- on top of the cluster after going back to its own frame
   dismissSplit(false)
-  for _, cluster in ipairs(clusters.active()) do
-    for _, slot in ipairs(cluster.slots) do place(slot) end
-  end
+  for _, cluster in ipairs(clusters.active()) do restore(cluster) end
   enlarged = {}
 end
 
