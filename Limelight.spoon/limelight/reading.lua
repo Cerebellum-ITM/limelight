@@ -316,6 +316,30 @@ function reading.pickCompanion()
   })
 end
 
+-- The enlarged window plus the companions currently shown beside it.
+local function stageWindows()
+  local cluster = reading.targetCluster()
+  local slot = cluster and enlarged[cluster.screenID]
+  if not slot then return {} end
+  local ring = { slot.window }
+  for _, window in ipairs(liveCompanions(slot)) do
+    if homes[window:id()] then table.insert(ring, window) end
+  end
+  return ring
+end
+
+function reading.cycleFocus()
+  local ring = stageWindows()
+  if #ring < 2 then return ui.toast("No companions on screen") end
+  local focused = hs.window.focusedWindow()
+  local nextIndex = 1
+  for index, window in ipairs(ring) do
+    if focused and window:id() == focused:id() then nextIndex = index % #ring + 1 end
+  end
+  ring[nextIndex]:focus()
+  ui.flash(ring[nextIndex]:frame())
+end
+
 function reading.editLayouts()
   if radial.isOpen() then return radial.close() end
   stopNavigation(true)

@@ -20,6 +20,8 @@ settings.defaults = {
     -- not hyper+escape: it contains cmd+alt+shift+escape, the macOS force quit
     return_all = { "hyper+0", "hyper+pad0" },
     companion = "hyper+space",
+    -- moves focus between the enlarged window and its companions on screen
+    focus_next = "hyper+tab",
     -- "hyper+pad+" works: a trailing "+" is the key itself
     layouts = { "hyper+l", "hyper+pad.", "hyper+pad+" },
   },

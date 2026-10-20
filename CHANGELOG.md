@@ -25,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   windows added beside it, pressing its number again cycles its own list of
   layouts, and a layouts radial (`Hyper+L`, `Hyper+pad.`, `Hyper+pad+`)
   picks which layouts are in that cycle.
+- `Hyper+Tab` moves focus between the enlarged window and its companions on
+  screen, outlining the window that gets focus.
 - The layouts radial opens with `Hyper+L` instead of `Hyper+Tab`, can be
   driven with the keyboard (arrows or `Q`/`W` move a cursor, `Space` toggles)
   and closes by itself after a few idle seconds.

@@ -186,10 +186,13 @@ other windows (any app, any monitor, bound or not) shown beside it.
 3. Companions are **remembered** while their window stays open: after
    `Hyper+0`, enlarging the window again starts at full screen, and the next
    press brings the companion back.
-4. Leaving the stage (`Hyper+0`, another `Hyper+M`, a full-screen layout)
+4. `Hyper+Tab` moves focus between the enlarged window and the companions
+   on screen with it (e.g. from the document to the terminal below), with a
+   short outline on the window that gets focus.
+5. Leaving the stage (`Hyper+0`, another `Hyper+M`, a full-screen layout)
    sends companions **back to their own frame and monitor**, and the cluster
    is raised above them again.
-5. **Each window has its own cycle**, picked in a **layouts radial**
+6. **Each window has its own cycle**, picked in a **layouts radial**
    (`Hyper+L`, `Hyper+pad.` or `Hyper+pad+`): the catalog sits on a circle;
    arrows or `Q`/`W` move a cursor, `Space` toggles the layout under it, a
    number or a click toggles that layout directly, and `Enter`, `Esc` or a
@@ -233,6 +236,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+B` | Bind / unbind focused window |
 | `Hyper+S` | Save cluster layout (saved layout only) |
 | `Hyper+Space` | Window search → add or remove a companion (only while a window is enlarged) |
+| `Hyper+Tab` | Focus the next window on stage: the enlarged one and its companions on screen |
 | `Hyper+L` / `Hyper+pad.` / `Hyper+pad+` | Layouts radial: pick the enlarged window's layout cycle |
 | `Hyper+P` | Preset chooser (save / apply) |
 | `Move+…` | Layout positions (§3) |

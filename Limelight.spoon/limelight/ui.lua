@@ -5,11 +5,14 @@ local TITLES = { layout = "Layout", reading = "Reading" }
 local BADGE_SIZE = 56
 local BADGE_COLOR = { red = 0.1, green = 0.1, blue = 0.1, alpha = 0.85 }
 local HIGHLIGHT_COLOR = { red = 1, green = 0.75, blue = 0.2, alpha = 0.95 }
+local FLASH_SECONDS = 0.35
 
 local toastConfig
 local menubar
 local currentMode
 local overlays = {}
+local flashCanvas
+local flashTimer
 
 function ui.setup(config, configDir, onSelectMode)
   toastConfig = config.toast
@@ -65,6 +68,20 @@ local function border(frame)
   local canvas = hs.canvas.new(frame)
   canvas:appendElements({ type = "rectangle", action = "stroke", strokeColor = HIGHLIGHT_COLOR, strokeWidth = 6 })
   return canvas
+end
+
+-- Outlines a window for a moment, so a focus change is visible.
+function ui.flash(frame)
+  if flashTimer then flashTimer:stop() end
+  if flashCanvas then flashCanvas:delete() end
+  flashCanvas = border(frame)
+  flashCanvas:level(hs.canvas.windowLevels.overlay)
+  flashCanvas:show()
+  flashTimer = hs.timer.doAfter(FLASH_SECONDS, function()
+    flashCanvas:delete()
+    flashCanvas = nil
+    flashTimer = nil
+  end)
 end
 
 function ui.hideOverlays()

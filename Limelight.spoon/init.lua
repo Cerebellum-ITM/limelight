@@ -82,6 +82,7 @@ function obj:start()
   end)
   hotkeys(globalKeys, config.keys.bind, toggleBind)
   hotkeys(globalKeys, config.keys.save, save)
+  hotkeys(globalKeys, config.keys.focus_next, reading.cycleFocus)
 
   for _, position in pairs(config.layout.positions) do
     hotkeys(modeKeys.layout, position.keys, function()
