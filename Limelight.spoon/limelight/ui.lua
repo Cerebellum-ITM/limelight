@@ -247,6 +247,24 @@ local function refreshMenubar()
   end
 end
 
+local APPEARANCES = { { "dark", "Dark" }, { "light", "Light" }, { "system", "Match macOS" } }
+
+local function appearanceMenu()
+  local items = {}
+  for _, entry in ipairs(APPEARANCES) do
+    local preference, title = entry[1], entry[2]
+    table.insert(items, {
+      title = title,
+      checked = theme.preference() == preference,
+      fn = function()
+        theme.setPreference(preference)
+        refreshMenubar()
+      end,
+    })
+  end
+  return items
+end
+
 function ui.setup(config, configDir, onSelectMode)
   toastConfig = config.toast
   navigationConfig = config.navigation
@@ -261,6 +279,7 @@ function ui.setup(config, configDir, onSelectMode)
       { title = "Layout mode", checked = currentMode == "layout", fn = function() onSelectMode("layout") end },
       { title = "Reading mode", checked = currentMode == "reading", fn = function() onSelectMode("reading") end },
       { title = "-" },
+      { title = "Appearance", menu = appearanceMenu() },
       { title = "Open config folder", fn = function() hs.execute(string.format("open %q", configDir)) end },
       { title = "Reload", fn = hs.reload },
     }

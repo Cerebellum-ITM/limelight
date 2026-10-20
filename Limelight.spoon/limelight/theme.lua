@@ -76,11 +76,29 @@ theme.radius = { window = 12, badge = 13, badgeHighlighted = 16, toast = 12, mod
 
 theme.outlineWidth = 3
 
+local PREFERENCE_KEY = "limelight.appearance"
+
+local defaultPreference = "dark"
+
+function theme.setup(preference)
+  defaultPreference = preference
+end
+
+function theme.preference()
+  return hs.settings.get(PREFERENCE_KEY) or defaultPreference
+end
+
+function theme.setPreference(preference)
+  hs.settings.set(PREFERENCE_KEY, preference)
+end
+
 function theme.appearance()
+  local preference = theme.preference()
+  if preference ~= "system" then return preference end
   return hs.host.interfaceStyle() == "Dark" and "dark" or "light"
 end
 
--- Read when a piece is drawn, so it follows the macOS appearance.
+-- Read when a piece is drawn, so a new appearance shows from the next one on.
 function theme.surface()
   return surfaces[theme.appearance()]
 end

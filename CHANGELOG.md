@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Limelight is dark by default; the menu bar item's Appearance menu switches
+  between Dark, Light and Match macOS and remembers the choice.
 - Design document describing modes, clusters, reading mode, temporary split,
   presets, the proposed keybinding map and the prototype scope.
 - MIT license and project README.
