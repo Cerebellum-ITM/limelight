@@ -7,8 +7,58 @@ Bind a set of windows into a cluster, press `Hyper+N` to put window N in the
 limelight over the whole screen, and press it again to send it back to its
 place.
 
-Status: design stage. See [docs/idea.md](docs/idea.md) for the design and the
-prototype scope.
+Status: prototype on [Hammerspoon](https://www.hammerspoon.org). See
+[docs/idea.md](docs/idea.md) for the design and what the prototype is meant to
+answer.
+
+## Install
+
+Requires Hammerspoon (with Accessibility permission) and a Hyper key
+(`cmd+alt+ctrl+shift`, e.g. from Karabiner-Elements or Hyperkey).
+
+```bash
+brew install --cask hammerspoon
+./scripts/install.sh
+```
+
+The script links `Limelight.spoon` into `~/.hammerspoon/Spoons`, loads it from
+`~/.hammerspoon/init.lua`, and creates `~/.config/limelight/config.lua`.
+Clusters are stored in `~/.config/limelight/clusters.json`.
+
+## Keys
+
+The app is always in one mode: **layout** or **reading**. The menu bar shows
+which one; a toast appears on every switch.
+
+| Key | Action |
+|---|---|
+| `Hyper+W` | Switch mode (entering reading mode restores every cluster) |
+| `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
+| `Hyper+S` | Save the cluster's current layout |
+
+Layout mode, focused window only (`Move` = `ctrl+alt` by default):
+
+| Key | Position |
+|---|---|
+| `Move+5` | Full screen |
+| `Move+4` / `Move+6` | Left / right; repeat cycles 1/2, 1/3, 2/3 |
+| `Move+8` / `Move+2` | Top / bottom; same cycling |
+| `Move+7` `9` `1` `3` | Quarters |
+
+Reading mode:
+
+| Key | Action |
+|---|---|
+| `Hyper+1..9` | Enlarge window N; again to return it |
+| `Hyper+0` / `Hyper+Esc` | Return everything to its place |
+| `Hyper+Space` | While a window is enlarged: dock another window beside it; again to undock |
+
+Right after entering reading mode, plain keys are captured for a few seconds:
+`Q`/`W` or arrows move a highlight that previews the window at 60%, `1..9`
+jump to a window, `Enter` (or a click) enlarges it, `Esc` cancels.
+
+Every key and setting can be changed in `~/.config/limelight/config.lua`; the
+defaults are in [settings.lua](Limelight.spoon/limelight/settings.lua).
 
 ## License
 

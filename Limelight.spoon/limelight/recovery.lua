@@ -1,0 +1,120 @@
+local clusters = require("limelight.clusters")
+
+local recovery = {}
+
+local chooser
+local nextPrompt
+
+-- hs.window.allWindows() and hs.window.get() walk every app (over a second
+-- with many apps open), so each pass lists the windows once and reuses it.
+local function candidatesFor(windows, bundleID, taken)
+  local list = {}
+  for _, window in ipairs(windows) do
+    if window:isStandard() and not taken[window:id()] and clusters.bundleOf(window) == bundleID then
+      table.insert(list, window)
+    end
+  end
+  return list
+end
+
+-- Exact title matches win; the rest pair up by position, so the leftmost
+-- missing slot gets the leftmost unclaimed window.
+local function match(entries, candidates)
+  local free = { table.unpack(candidates) }
+  local unmatched = {}
+  for _, entry in ipairs(entries) do
+    local found
+    for index, window in ipairs(free) do
+      if window:title() == entry.slot.title then
+        found = table.remove(free, index)
+        break
+      end
+    end
+    if found then clusters.assign(entry.slot, found) else table.insert(unmatched, entry.slot) end
+  end
+  clusters.sortByPosition(unmatched, function(slot) return slot.frame end)
+  clusters.sortByPosition(free, function(window) return window:frame() end)
+  for index, slot in ipairs(unmatched) do clusters.assign(slot, free[index]) end
+end
+
+--- Reattaches every slot to a live window: first by window ID, then, per app,
+--- by counting (as many open windows as missing slots means they are the same
+--- ones). Returns the slots it could not settle, each as { cluster, slot }.
+--- Slots whose app has no open window are left alone and not returned.
+function recovery.resolve()
+  local windows = hs.window.allWindows()
+  local byID = {}
+  for _, window in ipairs(windows) do byID[window:id()] = window end
+
+  local taken = {}
+  local pending = {}
+  local apps = {}
+  for _, cluster in ipairs(clusters.all()) do
+    for _, slot in ipairs(cluster.slots) do
+      local window = slot.windowID and byID[slot.windowID]
+      if window and clusters.bundleOf(window) == slot.bundleID then
+        clusters.assign(slot, window)
+        taken[window:id()] = true
+      else
+        slot.window = nil
+        local app = slot.bundleID or ""
+        if not pending[app] then
+          pending[app] = {}
+          table.insert(apps, app)
+        end
+        table.insert(pending[app], { cluster = cluster, slot = slot })
+      end
+    end
+  end
+
+  local unresolved = {}
+  for _, app in ipairs(apps) do
+    local entries = pending[app]
+    local candidates = candidatesFor(windows, entries[1].slot.bundleID, taken)
+    if #candidates == #entries then
+      match(entries, candidates)
+      for _, window in ipairs(candidates) do taken[window:id()] = true end
+    elseif #candidates > 0 then
+      for _, entry in ipairs(entries) do table.insert(unresolved, entry) end
+    end
+  end
+  clusters.persist()
+  return unresolved
+end
+
+--- Walks the unresolved slots one by one with a chooser limited to the slot's
+--- app. Escape skips a slot; "Remove this slot" unbinds it. Calls onDone at
+--- the end.
+function recovery.reassign(unresolved, onDone)
+  local function prompt(position)
+    local entry = unresolved[position]
+    if not entry then
+      clusters.persist()
+      return onDone()
+    end
+
+    local choices = {}
+    local byID = {}
+    for _, window in ipairs(candidatesFor(hs.window.allWindows(), entry.slot.bundleID, clusters.takenWindowIDs())) do
+      byID[window:id()] = window
+      table.insert(choices, { text = window:title(), subText = window:screen():name(), windowID = window:id() })
+    end
+    table.insert(choices, { text = "Remove this slot", subText = "Unbind it from its cluster", remove = true })
+
+    chooser = hs.chooser.new(function(choice)
+      if choice and choice.remove then
+        clusters.removeSlot(entry.cluster, entry.slot)
+      elseif choice then
+        clusters.assign(entry.slot, byID[choice.windowID])
+      end
+      -- a chooser cannot be shown again from inside its own callback
+      nextPrompt = hs.timer.doAfter(0.2, function() prompt(position + 1) end)
+    end)
+    chooser:placeholderText(string.format('Window was "%s" (%d of %d): pick it again', entry.slot.title, position, #unresolved))
+    chooser:choices(choices)
+    chooser:show()
+  end
+  prompt(1)
+end
+
+return recovery

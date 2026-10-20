@@ -1,0 +1,97 @@
+local settings = {}
+
+-- Key specs are strings like "hyper+w" or "move+4". A name defined under
+-- `modifiers` expands to its list; any other name is passed to hs.hotkey as is
+-- ("cmd", "alt", ...). A value may also be a list of specs.
+settings.defaults = {
+  modifiers = {
+    hyper = { "cmd", "alt", "ctrl", "shift" },
+    move = { "ctrl", "alt" },
+  },
+
+  keys = {
+    toggle_mode = "hyper+w",
+    bind = "hyper+b",
+    save = "hyper+s",
+    window = "hyper+%d",
+    return_all = { "hyper+0", "hyper+escape" },
+    split = "hyper+space",
+  },
+
+  -- Plain keys captured right after entering reading mode.
+  navigation = {
+    keys = {
+      previous = { "q", "left" },
+      next = { "w", "right" },
+      jump = "%d",
+      confirm = "return",
+      cancel = "escape",
+    },
+    -- Share of the reading zone a highlighted window takes; 1 skips the preview.
+    preview_ratio = 0.6,
+    timeout_seconds = 8,
+    confirm_on_click = true,
+  },
+
+  layout = {
+    -- Pixels of slack when deciding which frame a window already occupies.
+    tolerance = 20,
+    -- Frames are { x, y, w, h } as fractions of the screen; repeating a key
+    -- cycles through its frames.
+    positions = {
+      full = { keys = "move+5", frames = { { 0, 0, 1, 1 } } },
+      left = { keys = "move+4", frames = { { 0, 0, 1 / 2, 1 }, { 0, 0, 1 / 3, 1 }, { 0, 0, 2 / 3, 1 } } },
+      right = { keys = "move+6", frames = { { 1 / 2, 0, 1 / 2, 1 }, { 2 / 3, 0, 1 / 3, 1 }, { 1 / 3, 0, 2 / 3, 1 } } },
+      top = { keys = "move+8", frames = { { 0, 0, 1, 1 / 2 }, { 0, 0, 1, 1 / 3 }, { 0, 0, 1, 2 / 3 } } },
+      bottom = { keys = "move+2", frames = { { 0, 1 / 2, 1, 1 / 2 }, { 0, 2 / 3, 1, 1 / 3 }, { 0, 1 / 3, 1, 2 / 3 } } },
+      top_left = { keys = "move+7", frames = { { 0, 0, 1 / 2, 1 / 2 } } },
+      top_right = { keys = "move+9", frames = { { 1 / 2, 0, 1 / 2, 1 / 2 } } },
+      bottom_left = { keys = "move+1", frames = { { 0, 1 / 2, 1 / 2, 1 / 2 } } },
+      bottom_right = { keys = "move+3", frames = { { 1 / 2, 1 / 2, 1 / 2, 1 / 2 } } },
+    },
+  },
+
+  -- Which cluster Hyper+N acts on: "focus" (screen of the focused window) or
+  -- "mouse" (screen under the pointer).
+  cluster_target = "focus",
+
+  -- Share of the reading zone the reading window keeps during a split.
+  split_ratio = 0.5,
+
+  toast = { position = "top", seconds = 0.8 },
+}
+
+local function isList(value)
+  return type(value) == "table" and value[1] ~= nil
+end
+
+-- Lists are replaced whole so a user can shorten them; maps merge key by key.
+function settings.merge(base, overrides)
+  local result = {}
+  for key, value in pairs(base) do result[key] = value end
+  for key, value in pairs(overrides) do
+    local current = base[key]
+    if type(value) == "table" and type(current) == "table" and not isList(value) and not isList(current) then
+      result[key] = settings.merge(current, value)
+    else
+      result[key] = value
+    end
+  end
+  return result
+end
+
+function settings.eachKey(value, modifiers, callback)
+  local specs = type(value) == "string" and { value } or value
+  for _, spec in ipairs(specs) do
+    local parts = {}
+    for part in spec:gmatch("[^+]+") do table.insert(parts, part) end
+    local key = table.remove(parts)
+    local mods = {}
+    for _, part in ipairs(parts) do
+      for _, mod in ipairs(modifiers[part] or { part }) do table.insert(mods, mod) end
+    end
+    callback(mods, key)
+  end
+end
+
+return settings
