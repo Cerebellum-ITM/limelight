@@ -627,51 +627,14 @@ local function innerCorner(frame, area)
   return { x = x, y = y, w = CORNER_BADGE, h = CORNER_BADGE }
 end
 
-local COVER_SETTLE_SECONDS = 0.12
-local COVER_FADE_SECONDS = 0.15
-
---- Lays still pictures of windows ({ image, frame }) over `screen`, above the
---- windows themselves; returns the canvas for ui.uncover.
-function ui.cover(screen, parts)
-  local full = screen:fullFrame()
-  local canvas = hs.canvas.new(full)
-  canvas:level(hs.canvas.windowLevels.overlay)
-  for _, part in ipairs(parts) do
-    canvas:appendElements({ type = "image", image = part.image, imageScaling = "scaleToFit", frame = shifted(part.frame, full) })
-  end
-  canvas:show()
-  return canvas
-end
-
--- Timers are kept here while they run: an unreferenced hs.timer can be
--- collected before it fires, which would leave the cover on screen.
-local coverTimers = {}
-
--- Waits a moment for the apps to finish redrawing, then fades the cover out.
-function ui.uncover(canvas)
-  local settle
-  settle = hs.timer.doAfter(COVER_SETTLE_SECONDS, function()
-    canvas:hide(COVER_FADE_SECONDS)
-    local remove
-    remove = hs.timer.doAfter(COVER_FADE_SECONDS + 0.05, function()
-      canvas:delete()
-      coverTimers[remove] = nil
-    end)
-    coverTimers[remove] = true
-    coverTimers[settle] = nil
-  end)
-  coverTimers[settle] = true
-end
-
 function ui.hideCornerBadges()
   for _, canvas in ipairs(cornerCanvases) do canvas:delete() end
   cornerCanvases = {}
   cornerSignature = nil
 end
 
---- Small number badges that stay on each cluster window while the reading
---- grid is in view; the focused window's badge takes the accent. Redraws only
---- when something changed, since it is called on a timer.
+--- Small number badges on each cluster window; the focused window's badge
+--- takes the accent. Redraws only when something changed.
 --- entries: { index, frame, area, focused }
 function ui.showCornerBadges(entries)
   local parts = {}

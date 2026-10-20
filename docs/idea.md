@@ -267,12 +267,11 @@ other windows (any app, any monitor, bound or not) shown beside it.
 
 ### Smooth switches
 
-Apps redraw while they are resized, so enlarging or switching windows used to
-read as a jolt (a PDF re-fitting its zoom). Two things hide it: the new window
-is enlarged on top before the previous one shrinks behind it, and with
-`transition = "fade"` a still picture of the windows on screen covers the
-change and fades out (about 150 ms) once they are in their new frames. The
-pictures cost roughly 30-60 ms per window before the switch starts.
+Apps redraw while they are resized, so enlarging or switching windows can
+read as a jolt (a PDF re-fitting its zoom). The new window is enlarged on
+top first and the previous one shrinks behind it, out of sight. A fade over
+still pictures of the windows was tried and dropped: taking the pictures
+delayed every switch and the fade made the change more noticeable, not less.
 
 ### Grid badges
 
