@@ -14,7 +14,9 @@ local steps = {} -- screen UUID -> position in the enlarged slot's layout cycle
 local homes = {} -- companion window ID -> { window, frame, owner } while on stage
 local isBehind = false -- the clusters were sent behind the other windows
 local navigation
+local replacing -- { cluster, timer } while waiting for the number to replace
 local modal
+local replaceModal
 local clickTap
 local pendingClick
 
@@ -244,6 +246,46 @@ local function toggleCompanion(cluster, slot, window)
   stageLayout(cluster, slot, layout)
 end
 
+local function stopReplacing()
+  if not replacing then return end
+  replacing.timer:stop()
+  replacing = nil
+  replaceModal:exit()
+  ui.hideOverlays()
+  ui.setCapturing(false)
+end
+
+local function replaceSlot(index)
+  local cluster = replacing.cluster
+  stopReplacing()
+  local slot = cluster.slots[index]
+  if not slot then return ui.toast("No window " .. index) end
+  local taken = clusters.takenWindowIDs()
+  local choices = {}
+  local byID = {}
+  for _, window in ipairs(hs.window.orderedWindows()) do
+    if window:isStandard() and not taken[window:id()] then
+      byID[window:id()] = window
+      table.insert(choices, { windowID = window:id() })
+    end
+  end
+  picker.show({
+    choices = choices,
+    windowsByID = byID,
+    placeholder = "Search windows",
+    context = { text = "Replace", quote = slot.title, rest = "(window " .. index .. ")" },
+    pickLabel = "Replace window " .. index,
+    cancelLabel = "close",
+    onChoice = function(choice)
+      if not choice then return end
+      if enlarged[cluster.screenID] == slot then returnEnlarged(cluster) end
+      clusters.replace(slot, byID[choice.windowID])
+      place(slot)
+      slot.window:focus()
+    end,
+  })
+end
+
 function reading.setup(userConfig)
   config = userConfig
   radial.setup(config)
@@ -261,6 +303,14 @@ function reading.setup(userConfig)
   for index = 1, 9 do
     bind(settings.numbered(keys.jump, index), function() highlight(index) end)
   end
+
+  replaceModal = hs.hotkey.modal.new()
+  for index = 1, 9 do
+    settings.eachKey(settings.numbered(keys.jump, index), mods, function(m, key)
+      replaceModal:bind(m, key, function() replaceSlot(index) end)
+    end)
+  end
+  settings.eachKey(keys.cancel, mods, function(m, key) replaceModal:bind(m, key, stopReplacing) end)
 
   if config.navigation.confirm_on_click then
     clickTap = hs.eventtap.new({ hs.eventtap.event.types.leftMouseDown }, function()
@@ -304,7 +354,35 @@ function reading.toggleNavigation()
   startNavigation(cluster)
 end
 
+--- Shows the cluster's window numbers and waits for one; the window search
+--- then picks the window that takes that slot, in the same grid cell.
+function reading.replaceWindow()
+  if replacing then return stopReplacing() end
+  stopNavigation(true)
+  local cluster = reading.targetCluster()
+  if not cluster or #cluster.slots == 0 then return ui.toast("No cluster on this screen") end
+  replacing = {
+    cluster = cluster,
+    timer = hs.timer.delayed.new(config.navigation.timeout_seconds, stopReplacing),
+  }
+  replaceModal:enter()
+  replacing.timer:start()
+  ui.setCapturing(true)
+  local entries = {}
+  for index, slot in ipairs(cluster.slots) do
+    if slot.window then table.insert(entries, { index = index, frame = slot.window:frame() }) end
+  end
+  ui.showOverlays(clusters.screenOf(cluster), entries, {
+    title = "Replace",
+    groups = {
+      { keys = { "1–" .. #cluster.slots }, text = "pick window" },
+      { keys = { settings.keyLabel(config.navigation.keys.cancel) }, text = "cancel" },
+    },
+  })
+end
+
 function reading.leave()
+  stopReplacing()
   stopNavigation(true)
 end
 

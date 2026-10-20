@@ -137,6 +137,16 @@ function clusters.assign(slot, window)
   slot.pid = app and app:pid()
 end
 
+-- The slot keeps its place in the cluster; what belonged to the old window
+-- (its companions and layout cycle) does not carry over.
+function clusters.replace(slot, window)
+  slot.bundleID = clusters.bundleOf(window)
+  slot.companions = nil
+  slot.cycle = nil
+  clusters.assign(slot, window)
+  clusters.persist()
+end
+
 function clusters.removeSlot(cluster, slot)
   for index, candidate in ipairs(cluster.slots) do
     if candidate == slot then

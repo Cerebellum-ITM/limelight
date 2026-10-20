@@ -249,6 +249,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 |---|---|
 | `Hyper+W` | Toggle mode (layout ↔ reading). Entering reading mode restores the cluster. |
 | `Hyper+N` | Reading mode: open / close the navigation state |
+| `Hyper+R` | Reading mode: replace a cluster window (press its number, then pick the new window in the search; it keeps the grid cell, and the old window's companions and layout cycle are dropped) |
 | `Hyper+1..9` | Reading mode: enlarge window N / cycle its layouts |
 | `Hyper+0` | Reading mode: return all / send the cluster behind / bring it back |
 | `Hyper+B` | Bind / unbind focused window |

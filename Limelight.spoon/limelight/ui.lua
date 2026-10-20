@@ -477,18 +477,26 @@ local function keyChip(text, x, y)
   }, width
 end
 
---- The "keys are being captured" pill: a dot, every window number with the
---- highlighted one lit, the navigation keys, and a bar that empties as the
---- capture times out. Returns its elements and the index of the bar.
-local function capturePill(area, count, highlighted)
-  local colors = theme.overlay
+local function navigationPill()
   local keys = navigationConfig.keys
-  local groups = {
-    { keys = { settings.keyLabel(keys.previous), settings.keyLabel(keys.next) }, text = "move" },
-    { keys = { settings.keyLabel(keys.confirm) }, text = "enlarge" },
-    { keys = { settings.keyLabel(keys.cancel) }, text = "leave" },
+  return {
+    title = "Navigating",
+    groups = {
+      { keys = { settings.keyLabel(keys.previous), settings.keyLabel(keys.next) }, text = "move" },
+      { keys = { settings.keyLabel(keys.confirm) }, text = "enlarge" },
+      { keys = { settings.keyLabel(keys.cancel) }, text = "leave" },
+    },
   }
-  local title = "Navigating"
+end
+
+--- The "keys are being captured" pill: a dot, a title, every window number
+--- with the highlighted one lit, key hints, and a bar that empties as the
+--- capture times out. `content` gives the title and the key hint groups.
+--- Returns its elements and the index of the bar.
+local function capturePill(area, count, highlighted, content)
+  local colors = theme.overlay
+  local groups = content.groups
+  local title = content.title
   local titleWidth = math.ceil(theme.textSize(title, theme.font.semibold, 13).w)
   local numbersWidth = count * 24 + (count - 1) * 3
 
@@ -568,8 +576,9 @@ end
 --- Draws reading navigation on `screen`: a number badge on each cluster
 --- window, the highlighted one outlined with the rest of the screen dimmed,
 --- and the capture pill, whose countdown restarts with every call.
---- entries: { index, frame, highlighted }
-function ui.showOverlays(screen, entries)
+--- entries: { index, frame, highlighted }; pill: { title, groups } to say
+--- something other than navigation in the pill.
+function ui.showOverlays(screen, entries, pill)
   local full = screen:fullFrame()
   local area = shifted(screen:frame(), full)
   local preview
@@ -595,8 +604,8 @@ function ui.showOverlays(screen, entries)
   if preview then append(list, (badge(highlightedIndex, preview, true))) end
   local count = 0
   for _, entry in ipairs(entries) do count = math.max(count, entry.index) end
-  local pill, barIndex = capturePill(area, count, highlightedIndex)
-  append(list, pill)
+  local pillElements, barIndex = capturePill(area, count, highlightedIndex, pill or navigationPill())
+  append(list, pillElements)
 
   if not overlayCanvas then
     overlayCanvas = hs.canvas.new(full)

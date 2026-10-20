@@ -26,6 +26,8 @@ settings.defaults = {
     summon = "hyper+space",
     -- opens (or closes) the navigation below in reading mode
     navigate = "hyper+n",
+    -- reading mode: pick a window number, then the window that replaces it
+    replace = "hyper+r",
     -- moves focus between the enlarged window and its companions on screen
     focus_next = "hyper+tab",
     -- not "hyper+pad.": cmd+alt+ctrl+shift+period is the macOS sysdiagnose
