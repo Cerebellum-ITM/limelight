@@ -153,6 +153,9 @@ detected) or only when the user re-enters reading mode / triggers it.
 1. The cluster on each monitor is **restored to its saved layout**, even if
    windows were moved in the meantime or other windows were brought on
    top of it.
+   Windows already in their cell are not moved, and when the cluster
+   windows are already the topmost ones on their screen nothing is focused,
+   so switching modes quickly does not flick through the windows.
 2. Each bound window shows a **number overlay** (its index in the cluster).
    **[open]** Overlays visible permanently while in reading mode, or only
    for a few seconds / while Hyper is held.

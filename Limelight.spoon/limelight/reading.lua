@@ -34,8 +34,20 @@ local function centered(area, ratio)
   }
 end
 
+-- Points of slack before a window counts as out of its frame; apps round
+-- their sizes, so an exact match would move windows that are already there.
+local IN_PLACE_TOLERANCE = 4
+
+local function isInPlace(window, frame)
+  local current = window:frame()
+  return math.abs(current.x - frame.x) <= IN_PLACE_TOLERANCE
+    and math.abs(current.y - frame.y) <= IN_PLACE_TOLERANCE
+    and math.abs(current.w - frame.w) <= IN_PLACE_TOLERANCE
+    and math.abs(current.h - frame.h) <= IN_PLACE_TOLERANCE
+end
+
 local function place(slot)
-  if slot.window then slot.window:setFrame(slot.frame) end
+  if slot.window and not isInPlace(slot.window, slot.frame) then slot.window:setFrame(slot.frame) end
 end
 
 local function show(slot, frame)
@@ -119,15 +131,36 @@ local function advance(cluster)
   stageLayout(cluster, slot, cycle[steps[cluster.screenID]])
 end
 
--- Raising every slot window brings the cluster back on top of windows that
--- were moved over it while away.
-local function restore(cluster)
-  local focused = hs.window.focusedWindow()
+-- Whether the topmost windows on the cluster's screen are all cluster windows.
+local function isOnTop(cluster)
+  local members = {}
+  local count = 0
   for _, slot in ipairs(cluster.slots) do
     if slot.window then
-      place(slot)
-      slot.window:focus()
+      members[slot.window:id()] = true
+      count = count + 1
     end
+  end
+  local seen = 0
+  for _, window in ipairs(hs.window.orderedWindows()) do
+    if seen == count then break end
+    if window:isStandard() and window:screen():getUUID() == cluster.screenID then
+      if not members[window:id()] then return false end
+      seen = seen + 1
+    end
+  end
+  return true
+end
+
+-- Raising every slot window brings the cluster back on top of windows that
+-- were moved over it while away; when it already is, nothing gets focused,
+-- so going in and out of reading mode does not flick through the windows.
+local function restore(cluster)
+  for _, slot in ipairs(cluster.slots) do place(slot) end
+  if isOnTop(cluster) then return end
+  local focused = hs.window.focusedWindow()
+  for _, slot in ipairs(cluster.slots) do
+    if slot.window then slot.window:focus() end
   end
   if focused and clusters.slotOf(focused) then focused:focus() end
 end
