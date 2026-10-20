@@ -1,14 +1,17 @@
 local clusters = require("limelight.clusters")
 local picker = require("limelight.picker")
+local radial = require("limelight.radial")
 local recovery = require("limelight.recovery")
 local settings = require("limelight.settings")
+local stage = require("limelight.stage")
 local ui = require("limelight.ui")
 
 local reading = {}
 
 local config
 local enlarged = {} -- screen UUID -> slot
-local split
+local steps = {} -- screen UUID -> position in the enlarged slot's layout cycle
+local homes = {} -- companion window ID -> { window, frame, owner } while on stage
 local navigation
 local modal
 local clickTap
@@ -36,24 +39,75 @@ local function show(slot, frame)
   slot.window:focus()
 end
 
-local function dismissSplit(restoreReader)
-  if not split then return end
-  split.docked:setFrame(split.dockedFrame)
-  if restoreReader then show(split.reader, zone(split.cluster)) end
-  split = nil
+local function sendCompanionsHome(slot)
+  for id, home in pairs(homes) do
+    if home.owner == slot then
+      home.window:setFrame(home.frame)
+      homes[id] = nil
+    end
+  end
+end
+
+-- Companions are remembered for as long as their window stays open.
+local function liveCompanions(slot)
+  local live = {}
+  for _, window in ipairs(slot.companions or {}) do
+    if window:isVisible() then table.insert(live, window) end
+  end
+  slot.companions = live
+  return live
+end
+
+-- The slot's chosen layouts in catalog order, minus the ones that need a
+-- companion while it has none.
+local function cycleOf(slot)
+  local wanted = {}
+  for _, id in ipairs(slot.cycle or config.stage.default_cycle) do wanted[id] = true end
+  local hasCompanions = #liveCompanions(slot) > 0
+  local cycle = {}
+  for _, layout in ipairs(config.stage.layouts) do
+    if wanted[layout.id] and (hasCompanions or not layout.side) then table.insert(cycle, layout) end
+  end
+  if #cycle == 0 then cycle = { stage.FULL } end
+  return cycle
+end
+
+local function stageLayout(cluster, slot, layout)
+  local companions = layout.side and liveCompanions(slot) or {}
+  if #companions == 0 then sendCompanionsHome(slot) end
+  local mainFrame, sideFrames = stage.frames(layout, zone(cluster), #companions)
+  for index, window in ipairs(companions) do
+    homes[window:id()] = homes[window:id()] or { window = window, frame = window:frame(), owner = slot }
+    window:setFrame(sideFrames[index])
+    window:focus()
+  end
+  show(slot, mainFrame)
 end
 
 local function returnEnlarged(cluster)
-  if split and split.cluster == cluster then dismissSplit(false) end
   local slot = enlarged[cluster.screenID]
-  if slot then place(slot) end
+  if slot then
+    sendCompanionsHome(slot)
+    place(slot)
+  end
   enlarged[cluster.screenID] = nil
+  steps[cluster.screenID] = nil
 end
 
 local function enlarge(cluster, slot)
   returnEnlarged(cluster)
   enlarged[cluster.screenID] = slot
-  show(slot, zone(cluster))
+  steps[cluster.screenID] = 1
+  stageLayout(cluster, slot, cycleOf(slot)[1])
+end
+
+local function advance(cluster)
+  local slot = enlarged[cluster.screenID]
+  local cycle = cycleOf(slot)
+  -- a single layout leaves nothing to cycle through, so the key toggles
+  if #cycle == 1 then return returnEnlarged(cluster) end
+  steps[cluster.screenID] = steps[cluster.screenID] % #cycle + 1
+  stageLayout(cluster, slot, cycle[steps[cluster.screenID]])
 end
 
 -- Raising every slot window brings the cluster back on top of windows that
@@ -121,16 +175,19 @@ local function startNavigation(cluster)
   drawOverlays()
 end
 
-local function windowChoices(excluded)
+local function companionChoices(slot)
+  local isCompanion = {}
+  for _, window in ipairs(liveCompanions(slot)) do isCompanion[window:id()] = true end
   local choices = {}
   local byID = {}
   for _, window in ipairs(hs.window.orderedWindows()) do
-    if window:isStandard() and window:id() ~= excluded:id() then
+    if window:isStandard() and window:id() ~= slot.window:id() then
       local bundleID = clusters.bundleOf(window)
+      local prefix = isCompanion[window:id()] and "Companion, pick to remove  ·  " or ""
       byID[window:id()] = window
       table.insert(choices, {
         text = window:application():name(),
-        subText = window:title() .. "  ·  " .. window:screen():name(),
+        subText = prefix .. window:title() .. "  ·  " .. window:screen():name(),
         image = bundleID and hs.image.imageFromAppBundle(bundleID),
         windowID = window:id(),
       })
@@ -139,17 +196,38 @@ local function windowChoices(excluded)
   return choices, byID
 end
 
-local function dock(cluster, reader, docked)
-  local area = zone(cluster)
-  local readerWidth = area.w * config.split_ratio
-  split = { cluster = cluster, reader = reader, docked = docked, dockedFrame = docked:frame() }
-  reader.window:setFrame({ x = area.x, y = area.y, w = readerWidth, h = area.h })
-  docked:setFrame({ x = area.x + readerWidth, y = area.y, w = area.w - readerWidth, h = area.h })
-  docked:focus()
+local function firstCompanionLayout(cycle)
+  for index, layout in ipairs(cycle) do
+    if layout.side then return layout, index end
+  end
+  for _, layout in ipairs(config.stage.layouts) do
+    if layout.side then return layout end
+  end
+end
+
+local function toggleCompanion(cluster, slot, window)
+  local companions = liveCompanions(slot)
+  for index, companion in ipairs(companions) do
+    if companion:id() == window:id() then
+      table.remove(companions, index)
+      local home = homes[window:id()]
+      if home then window:setFrame(home.frame) end
+      homes[window:id()] = nil
+      local cycle = cycleOf(slot)
+      steps[cluster.screenID] = math.min(steps[cluster.screenID], #cycle)
+      return stageLayout(cluster, slot, cycle[steps[cluster.screenID]])
+    end
+  end
+
+  table.insert(companions, window)
+  local layout, index = firstCompanionLayout(cycleOf(slot))
+  steps[cluster.screenID] = index or steps[cluster.screenID]
+  stageLayout(cluster, slot, layout)
 end
 
 function reading.setup(userConfig)
   config = userConfig
+  radial.setup(config)
   local keys = config.navigation.keys
   local mods = config.modifiers
   modal = hs.hotkey.modal.new()
@@ -186,8 +264,9 @@ end
 
 function reading.enter()
   local function finish()
-    dismissSplit(false)
+    for _, slot in pairs(enlarged) do sendCompanionsHome(slot) end
     enlarged = {}
+    steps = {}
     for _, cluster in ipairs(clusters.active()) do
       clusters.arrange(cluster)
       restore(cluster)
@@ -208,30 +287,53 @@ function reading.toggleWindow(index)
   local slot = cluster and cluster.slots[index]
   if not slot then return ui.toast("No window " .. index) end
   if not slot.window then return ui.toast("Window " .. index .. " is not open") end
-  if enlarged[cluster.screenID] == slot then returnEnlarged(cluster) else enlarge(cluster, slot) end
+  if enlarged[cluster.screenID] == slot then advance(cluster) else enlarge(cluster, slot) end
 end
 
 function reading.returnAll()
   stopNavigation(true)
-  -- the docked window was focused last, so without restore() it would stay
-  -- on top of the cluster after going back to its own frame
-  dismissSplit(false)
-  for _, cluster in ipairs(clusters.active()) do restore(cluster) end
-  enlarged = {}
+  -- companions were focused last, so without restore() they would stay on
+  -- top of the cluster after going back to their own frames
+  for _, cluster in ipairs(clusters.active()) do
+    returnEnlarged(cluster)
+    restore(cluster)
+  end
 end
 
-function reading.toggleSplit()
-  if split then return dismissSplit(true) end
+function reading.pickCompanion()
+  stopNavigation(true)
   local cluster = reading.targetCluster()
   local reader = cluster and enlarged[cluster.screenID]
   if not reader then return ui.toast("Enlarge a window first") end
-  local choices, byID = windowChoices(reader.window)
+  local choices, byID = companionChoices(reader)
   picker.show({
     choices = choices,
     windowsByID = byID,
-    placeholder = "Window to dock beside the reading window",
+    placeholder = "Window to show beside " .. reader.window:title(),
     onChoice = function(choice)
-      if choice then dock(cluster, reader, byID[choice.windowID]) end
+      if choice then toggleCompanion(cluster, reader, byID[choice.windowID]) end
+    end,
+  })
+end
+
+function reading.editLayouts()
+  if radial.isOpen() then return radial.close() end
+  stopNavigation(true)
+  local cluster = reading.targetCluster()
+  local slot = cluster and enlarged[cluster.screenID]
+  if not slot then
+    local focused = hs.window.focusedWindow()
+    if focused then cluster, slot = clusters.slotOf(focused) end
+  end
+  if not slot then return ui.toast("Enlarge or focus a cluster window first") end
+  radial.show({
+    layouts = config.stage.layouts,
+    selected = slot.cycle or config.stage.default_cycle,
+    title = slot.title,
+    screen = clusters.screenOf(cluster) or hs.screen.mainScreen(),
+    onChange = function(cycle)
+      slot.cycle = cycle
+      clusters.persist()
     end,
   })
 end
@@ -242,7 +344,7 @@ function reading.isDisplaced(slot)
     if candidate == slot then return true end
   end
   if navigation and navigation.index and navigation.cluster.slots[navigation.index] == slot then return true end
-  return split ~= nil and slot.window ~= nil and split.docked:id() == slot.window:id()
+  return slot.window ~= nil and homes[slot.window:id()] ~= nil
 end
 
 -- Puts the cluster's windows back after its membership changed, leaving
@@ -254,9 +356,12 @@ function reading.refresh(cluster)
 end
 
 function reading.forget(slot)
-  if split and split.reader == slot then dismissSplit(false) end
+  sendCompanionsHome(slot)
   for screenID, candidate in pairs(enlarged) do
-    if candidate == slot then enlarged[screenID] = nil end
+    if candidate == slot then
+      enlarged[screenID] = nil
+      steps[screenID] = nil
+    end
   end
 end
 

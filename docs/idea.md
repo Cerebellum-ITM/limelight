@@ -141,7 +141,7 @@ detected) or only when the user re-enters reading mode / triggers it.
 | Key | Action |
 |---|---|
 | `Hyper+N` | Enlarge window N over the reading zone (on top, covers the others; **no reflow** of the rest). |
-| `Hyper+N` again | Return window N to its place. |
+| `Hyper+N` again | Next layout in window N's cycle (§6); with a single layout, return it to its place. |
 | `Hyper+M` (another number) | Return the current one, enlarge M. |
 | `Hyper+0` | Return everything to its place. |
 
@@ -167,28 +167,40 @@ are window indices in this mode.
 The enlarged window **stays enlarged**. Switching modes does not restore
 anything; re-entering reading mode does.
 
-## 6. Temporary split (window search)
+## 6. Companions and the layout cycle
 
-While a window is enlarged in reading mode:
+While a window is enlarged in reading mode it can bring **companions**:
+other windows (any app, any monitor, bound or not) shown beside it.
 
-1. `Hyper+Space` opens a **window search** with previews (thumbnails)
-   covering **any app on any monitor**, bound or not.
-2. The chosen window **docks beside** the reading window (the reading zone
-   is split, e.g. 50/50).
-3. When dismissed, the docked window **returns to its original frame and
-   monitor**, and the reading window takes the whole zone again.
+1. `Hyper+Space` opens a **window search**: typing filters by app name and
+   window title (`gh` narrows to Ghostty terminals), arrows or `Cmd+1..9`
+   move through the results, and a snapshot of the highlighted window shows
+   below the list so similar windows can be told apart. Picking a window
+   makes it a companion and shows it with the first companion layout of the
+   cycle; picking an existing companion removes it.
+2. **Pressing `Hyper+N` again on the enlarged window cycles its layouts**,
+   wrapping around: e.g. full screen → 3/4 + companion in the bottom 1/4 →
+   1/2 + 1/2 → full screen. Layouts that need a companion are skipped while
+   the window has none; with a single layout left, the key toggles the
+   window back to its place.
+3. Companions are **remembered** while their window stays open: after
+   `Hyper+0`, enlarging the window again starts at full screen, and the next
+   press brings the companion back.
+4. Leaving the stage (`Hyper+0`, another `Hyper+M`, a full-screen layout)
+   sends companions **back to their own frame and monitor**, and the cluster
+   is raised above them again.
+5. **Each window has its own cycle**, picked in a **layouts radial**
+   (`Hyper+Tab`, `Hyper+pad.` or `Hyper+pad+`): the catalog sits on a circle
+   and a number or a click toggles a layout in or out of the cycle. Catalog:
+   full, 3/4 + 1/4 below, 3/4 + 1/4 right, 1/2 + 1/2, 2/3 + 1/3. Several
+   companions share the side area, split along its longer edge.
 
 **[open]**
 
-- Split ratio and side (fixed 50/50 right, or cycle like layout mode).
-- Dismiss key (`Hyper+Space` again? `Hyper+0` dismisses only the split
-  first, a second press returns everything?).
-- **[experiment]** Search UI: typing filters by app name and window title
-  (`gh` narrows to Ghostty terminals); arrows or `Cmd+1..9` move through the
-  results, and a snapshot of the highlighted window shows below the list so
-  similar windows can be told apart. The same picker is used to reassign
-  windows after a relaunch.
-- Whether more than one docked window is allowed (proposal: no).
+- Whether the cycle should start at the last layout used instead of full.
+- Whether `Hyper+Tab` collides with the macOS app switcher for some users
+  (it contains `Cmd+Tab`); the keypad keys are the fallback.
+- The same picker reassigns windows after a relaunch (§4).
 
 ## 7. Presets
 
@@ -216,11 +228,12 @@ While a window is enlarged in reading mode:
 | Key | Action |
 |---|---|
 | `Hyper+W` | Toggle mode (layout ↔ reading). Entering reading mode restores the cluster. |
-| `Hyper+1..9` | Reading mode: enlarge / return window N |
+| `Hyper+1..9` | Reading mode: enlarge window N / cycle its layouts |
 | `Hyper+0` | Reading mode: return all |
 | `Hyper+B` | Bind / unbind focused window |
 | `Hyper+S` | Save cluster layout (saved layout only) |
-| `Hyper+Space` | Window search → temporary split (only while a window is enlarged) |
+| `Hyper+Space` | Window search → add or remove a companion (only while a window is enlarged) |
+| `Hyper+Tab` / `Hyper+pad.` / `Hyper+pad+` | Layouts radial: pick the enlarged window's layout cycle |
 | `Hyper+P` | Preset chooser (save / apply) |
 | `Move+…` | Layout positions (§3) |
 
@@ -271,7 +284,8 @@ a few days and see which decisions survive.
 - Reading mode: restore on entry, number overlays, enlarge/return/switch,
   return all, navigation state.
 - Recovery after relaunch: auto-match by app count, quick reassign.
-- Temporary split with a window search that previews the highlighted window.
+- Companions with a per-window layout cycle, a window search that previews
+  the highlighted window, and a radial to pick the cycle.
 - In-memory or simple JSON persistence of clusters.
 
 **Out of scope (for now)**
@@ -284,5 +298,5 @@ a few days and see which decisions survive.
 1. Is "always in a mode" better than a one-shot "zoom this" shortcut?
 2. Do number overlays carry their weight, or is spatial memory enough?
 3. Is discarding manual moves in reading mode freeing or annoying?
-4. Is the temporary split used often enough to justify a window search?
+4. Are companions and the layout cycle used often enough to justify them?
 5. Does one-cluster-per-monitor match how the windows are actually arranged?

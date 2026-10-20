@@ -95,7 +95,8 @@ function obj:start()
     end)
   end
   hotkeys(modeKeys.reading, config.keys.return_all, reading.returnAll)
-  hotkeys(modeKeys.reading, config.keys.split, reading.toggleSplit)
+  hotkeys(modeKeys.reading, config.keys.companion, reading.pickCompanion)
+  hotkeys(modeKeys.reading, config.keys.layouts, reading.editLayouts)
 
   setEnabled(globalKeys, true)
   setMode("layout")

@@ -75,6 +75,7 @@ function clusters.persist()
         bundleID = slot.bundleID,
         title = slot.title,
         windowID = slot.windowID,
+        cycle = slot.cycle,
       })
     end
     data[screenID] = { slots = slots }

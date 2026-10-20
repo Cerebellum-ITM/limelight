@@ -18,9 +18,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Install script and user config file with configurable keybindings.
 - Numeric keypad keys work everywhere the number row does: window numbers,
   return all, navigation jump and confirm, and layout positions.
-- The window search (split and reassign) filters by app and title and shows
-  a snapshot of the highlighted window, so similar windows can be told apart.
-- `Hyper+0` raises the cluster again, so a window that was docked beside the
+- The window search (companions and reassign) filters by app and title and
+  shows a snapshot of the highlighted window, so similar windows can be told
+  apart.
+- Companions replace the temporary split: an enlarged window remembers the
+  windows added beside it, pressing its number again cycles its own list of
+  layouts, and a layouts radial (`Hyper+Tab`, `Hyper+pad.`, `Hyper+pad+`)
+  picks which layouts are in that cycle.
+- `Hyper+0` raises the cluster again, so a window that was shown beside the
   enlarged one no longer stays on top of it.
 - Cluster windows are laid out in a grid sized to their number and
   numbered in binding order; the hand-saved layout stays available with

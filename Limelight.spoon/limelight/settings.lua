@@ -19,7 +19,9 @@ settings.defaults = {
     window = { "hyper+%d", "hyper+pad%d" },
     -- not hyper+escape: it contains cmd+alt+shift+escape, the macOS force quit
     return_all = { "hyper+0", "hyper+pad0" },
-    split = "hyper+space",
+    companion = "hyper+space",
+    -- "hyper+pad+" works: a trailing "+" is the key itself
+    layouts = { "hyper+tab", "hyper+pad.", "hyper+pad+" },
   },
 
   -- Plain keys captured right after entering reading mode.
@@ -64,8 +66,22 @@ settings.defaults = {
   -- "mouse" (screen under the pointer).
   cluster_target = "focus",
 
-  -- Share of the reading zone the reading window keeps during a split.
-  split_ratio = 0.5,
+  -- What Hyper+N shows when pressed again on the enlarged window. Each window
+  -- keeps its own cycle (picked from the catalog in the layouts radial);
+  -- `default_cycle` is where a new window starts. `main` and `side` are
+  -- { x, y, w, h } fractions of the screen: the enlarged window and the area
+  -- its companions share. Layouts with a side are skipped while the window
+  -- has no companion.
+  stage = {
+    layouts = {
+      { id = "full", label = "Full", main = { 0, 0, 1, 1 } },
+      { id = "bottom_quarter", label = "3/4 + 1/4 below", main = { 0, 0, 1, 3 / 4 }, side = { 0, 3 / 4, 1, 1 / 4 } },
+      { id = "right_quarter", label = "3/4 + 1/4 right", main = { 0, 0, 3 / 4, 1 }, side = { 3 / 4, 0, 1 / 4, 1 } },
+      { id = "halves", label = "1/2 + 1/2", main = { 0, 0, 1 / 2, 1 }, side = { 1 / 2, 0, 1 / 2, 1 } },
+      { id = "two_thirds", label = "2/3 + 1/3", main = { 0, 0, 2 / 3, 1 }, side = { 2 / 3, 0, 1 / 3, 1 } },
+    },
+    default_cycle = { "full", "bottom_quarter", "halves" },
+  },
 
   toast = { position = "top", seconds = 0.8 },
 }
@@ -106,6 +122,7 @@ function settings.eachKey(value, modifiers, callback)
     local parts = {}
     for part in spec:gmatch("[^+]+") do table.insert(parts, part) end
     local key = table.remove(parts)
+    if spec:sub(-1) == "+" then key = key .. "+" end
     local mods = {}
     for _, part in ipairs(parts) do
       for _, mod in ipairs(modifiers[part] or { part }) do table.insert(mods, mod) end

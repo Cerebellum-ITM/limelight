@@ -54,9 +54,11 @@ Reading mode:
 
 | Key | Action |
 |---|---|
-| `Hyper+1..9` | Enlarge window N; again to return it |
+| `Hyper+1..9` | Enlarge window N |
 | `Hyper+0` | Return everything to its place |
-| `Hyper+Space` | While a window is enlarged: search any window (type to filter, arrows to move, a preview shows the highlighted one) and dock it beside; again to undock |
+| `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
+| `Hyper+Space` | While a window is enlarged: search any window (type to filter, arrows to move, a preview shows the highlighted one) and add it as a companion; pick it again to remove it |
+| `Hyper+Tab` / `Hyper+pad.` / `Hyper+pad+` | Layouts radial: choose which layouts this window cycles through |
 
 Right after entering reading mode, plain keys are captured for a few seconds:
 `Q`/`W` or arrows move a highlight that previews the window at 60%, `1..9`
