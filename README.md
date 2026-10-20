@@ -61,7 +61,7 @@ Reading mode:
 | `Hyper+0` | Return everything to its place; again sends the cluster behind the other windows on its screen; again brings it back on top |
 | `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
 | `Hyper+Space` | While a window is enlarged: search any window (type to filter by app or title, arrows to move, `Cmd+1..9` or `Enter` to pick; a snapshot of the highlighted one shows beside the list) and add it as a companion; pick it again to remove it |
-| `Hyper+Tab` | Move focus between the enlarged window and its companions on screen |
+| `Hyper+Tab` | Move focus between the enlarged window and its companions on screen, or between the cluster windows when nothing is enlarged |
 | `Hyper+L` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
 
 `Hyper+W` only switches the mode. In reading mode, `Hyper+N` starts navigating:

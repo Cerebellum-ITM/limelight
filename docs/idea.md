@@ -204,7 +204,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
    `Hyper+0`, enlarging the window again starts at full screen, and the next
    press brings the companion back.
 4. `Hyper+Tab` moves focus between the enlarged window and the companions
-   on screen with it (e.g. from the document to the terminal below), with a
+   on screen with it (with nothing enlarged, between the cluster windows) (e.g. from the document to the terminal below), with a
    short outline on the window that gets focus.
 5. Leaving the stage (`Hyper+0`, another `Hyper+M`, a full-screen layout)
    sends companions **back to their own frame and monitor**, and the cluster
@@ -254,7 +254,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+0` | Reading mode: return all / send the cluster behind / bring it back |
 | `Hyper+B` | Bind / unbind focused window |
 | `Hyper+Space` | Window search → add or remove a companion (only while a window is enlarged) |
-| `Hyper+Tab` | Focus the next window on stage: the enlarged one and its companions on screen |
+| `Hyper+Tab` | Focus the next window on stage: the enlarged one and its companions on screen; with nothing enlarged, the next cluster window |
 | `Hyper+Space` | Layout mode: search any window and bring it here until focus moves on (§3) |
 | `Hyper+pad+` | Move the focused window to the next monitor, keeping its relative position and size (both modes) |
 | `Hyper+L` | Layouts radial: pick the enlarged window's layout cycle |
