@@ -59,3 +59,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The menu bar item shows a template icon per mode, labels the key capture as
   "Navigating" in the accent color, and its menu opens with a status line
   (mode, bound windows, screen).
+- The window search (companions and reassign after a relaunch) is a panel of
+  its own instead of the system chooser: matched letters are highlighted,
+  `Cmd+1..9` picks a row, the snapshot of the highlighted window sits beside
+  the list, and reassigning shows which slot is being filled and what
+  removing it does.

@@ -1,85 +1,119 @@
+local clusters = require("limelight.clusters")
+local theme = require("limelight.theme")
+
 local picker = {}
 
-local ROWS = 6
--- hs.chooser has no callback for a highlight change, so the selection is polled
--- while it is open.
-local POLL_SECONDS = 0.1
-local FALLBACK_SIZE = { w = 600, h = 80 }
+local PANEL = { w = 940, h = 580 }
+-- transparent room around the panel for its CSS shadow (web/search.css)
+local MARGIN = 32
+local TOP_RATIO = 0.16
+-- twice the preview pane, for Retina screens
+local PREVIEW_SIZE = { w = 1100, h = 760 }
+local ICON_SIZE = { w = 64, h = 64 }
 
-local chooser
-local poller
-local preview
-local shownID
+local webview
+local current
+local previous
+local previews = {}
+local appIcons = {}
 
-local function clearPreview()
-  if preview then preview:delete() end
-  preview = nil
+local function appIcon(bundleID)
+  if not bundleID then return nil end
+  if appIcons[bundleID] == nil then
+    local image = hs.image.imageFromAppBundle(bundleID)
+    appIcons[bundleID] = image and image:setSize(ICON_SIZE):encodeAsURLString(true) or false
+  end
+  return appIcons[bundleID] or nil
 end
 
--- Below the chooser, which opens near the top and reaches past the middle.
-local function previewArea()
-  local screen = hs.screen.mainScreen():frame()
-  return { x = screen.x + screen.w * 0.1, y = screen.y + screen.h * 0.6, w = screen.w * 0.8, h = screen.h * 0.37 }
+local function fitted(image)
+  local size = image:size()
+  local scale = math.min(PREVIEW_SIZE.w / size.w, PREVIEW_SIZE.h / size.h, 1)
+  return image:setSize({ w = math.floor(size.w * scale), h = math.floor(size.h * scale) })
 end
 
-local function fitted(size, area)
-  local scale = math.min(area.w / size.w, area.h / size.h, 1)
-  local w, h = size.w * scale, size.h * scale
-  return { x = area.x + (area.w - w) / 2, y = area.y, w = w, h = h }
+local function sendPreview(windowID)
+  if previews[windowID] == nil then
+    local window = current.windowsByID[windowID]
+    -- snapshot() is nil without Screen Recording permission or for a window on
+    -- another Space; the page then shows a card with the title instead.
+    local image = window and window:snapshot()
+    previews[windowID] = image and fitted(image):encodeAsURLString(true, "JPEG") or false
+  end
+  local url = previews[windowID]
+  webview:evaluateJavaScript(string.format("ll.setPreview(%d, %s)", windowID, url and '"' .. url .. '"' or "null"))
 end
 
-local function snapshotCanvas(image, area)
-  local canvas = hs.canvas.new(fitted(image:size(), area))
-  canvas:appendElements(
-    { type = "image", image = image, imageScaling = "scaleToFit" },
-    { type = "rectangle", action = "stroke", strokeColor = { white = 1, alpha = 0.6 }, strokeWidth = 2 }
-  )
-  return canvas
+-- Losing focus to another window keeps that window focused; every other way
+-- out gives focus back to the window that had it.
+local function finish(choice, restoreFocus)
+  if not current then return end
+  local options = current
+  current = nil
+  webview:hide()
+  if restoreFocus and previous then previous:focus() end
+  options.onChoice(choice)
 end
 
-local function titleCanvas(title, area)
-  local canvas = hs.canvas.new({
-    x = area.x + (area.w - FALLBACK_SIZE.w) / 2,
-    y = area.y,
-    w = FALLBACK_SIZE.w,
-    h = FALLBACK_SIZE.h,
-  })
-  canvas:appendElements(
-    {
-      type = "rectangle",
-      action = "fill",
-      fillColor = { white = 0.1, alpha = 0.9 },
-      roundedRectRadii = { xRadius = 12, yRadius = 12 },
-    },
-    {
-      type = "text",
-      text = title,
-      textSize = 20,
-      textColor = { white = 1 },
-      textAlignment = "center",
-      frame = { x = 0, y = 26, w = FALLBACK_SIZE.w, h = 40 },
-    }
-  )
-  return canvas
+local function onMessage(message)
+  local body = message.body
+  if not current then return end
+  if body.type == "highlight" then
+    sendPreview(body.windowID)
+  elseif body.type == "pick" then
+    finish(current.choices[body.id], true)
+  elseif body.type == "cancel" then
+    finish(nil, true)
+  end
 end
 
-local function showPreview(window)
-  local area = previewArea()
-  -- snapshot() is nil without Screen Recording permission or for a window on
-  -- another Space; the title still tells similar windows apart.
-  local image = window:snapshot()
-  preview = image and snapshotCanvas(image, area) or titleCanvas(window:title(), area)
-  preview:level(hs.canvas.windowLevels.overlay)
-  preview:show()
-end
+local function rows(options)
+  local perApp = {}
+  for _, choice in ipairs(options.choices) do
+    local window = choice.windowID and options.windowsByID[choice.windowID]
+    if window then
+      local app = window:application():name()
+      perApp[app] = (perApp[app] or 0) + 1
+    end
+  end
 
-local function refresh(windowsByID)
-  local row = chooser:selectedRowContents()
-  local id = row and row.windowID
-  if id == shownID then return end
-  shownID = id
-  clearPreview()
-  if id and windowsByID[id] then showPreview(windowsByID[id]) end
+  local seen = {}
+  local list = {}
+  for index, choice in ipairs(options.choices) do
+    if choice.remove then
+      table.insert(list, {
+        id = index,
+        remove = true,
+        title = choice.text,
+        subtitle = choice.subText,
+        slot = choice.slot,
+        slots = choice.slots,
+        screen = choice.screen,
+        pickLabel = choice.pickLabel,
+      })
+    else
+      local window = options.windowsByID[choice.windowID]
+      local app = window:application():name()
+      seen[app] = (seen[app] or 0) + 1
+      local frame = window:frame()
+      local _, _, clusterIndex = clusters.slotOf(window)
+      table.insert(list, {
+        id = index,
+        windowID = choice.windowID,
+        app = app,
+        title = picker.label(window),
+        untitled = window:title() == "",
+        icon = appIcon(clusters.bundleOf(window)),
+        position = perApp[app] > 1 and (seen[app] .. " of " .. perApp[app]) or nil,
+        cluster = clusterIndex,
+        companion = choice.companion,
+        screen = window:screen():name(),
+        size = string.format("%d × %d", math.floor(frame.w), math.floor(frame.h)),
+        pickLabel = choice.pickLabel,
+      })
+    end
+  end
+  return list
 end
 
 -- What a row says about a window, and what typing matches against: its
@@ -89,25 +123,68 @@ function picker.label(window)
   return title ~= "" and title or window:screen():name()
 end
 
---- Opens a chooser that filters as you type (app name and window title) and
---- shows a snapshot of the highlighted window below it. Choices may carry a
---- `windowID` key into `windowsByID`. `onChoice` gets the chosen row, or nil
---- when the chooser is dismissed.
+--- Loads the search page into a hidden webview, so opening it later never
+--- waits for WebKit to start.
+function picker.setup()
+  local port = hs.webview.usercontent.new("limelight")
+  port:setCallback(onMessage)
+  webview = hs.webview.new({ x = 0, y = 0, w = PANEL.w + 2 * MARGIN, h = PANEL.h + 2 * MARGIN }, {}, port)
+  webview:windowStyle(hs.webview.windowMasks.borderless)
+  webview:transparent(true)
+  webview:shadow(false)
+  webview:allowTextEntry(true)
+  webview:level(hs.drawing.windowLevels.modalPanel)
+  webview:behaviorAsLabels({ "canJoinAllSpaces" })
+  webview:windowCallback(function(action, _, hasFocus)
+    if action == "focusChange" and not hasFocus then finish(nil, false) end
+  end)
+  webview:url("file://" .. theme.root .. "web/search.html")
+end
+
+--- Opens the search panel on the focused screen and gives it the keyboard:
+--- typing filters by app and title, arrows move, Cmd+1..9 or Enter or a click
+--- pick, Escape or clicking elsewhere closes it. The highlighted window's
+--- snapshot shows beside the list.
+---
+--- options:
+---   choices: rows; `windowID` (a key of `windowsByID`), `companion`,
+---     `pickLabel` (footer text for that row), or `remove` with `text`,
+---     `subText`, `slot`, `slots` and `screen` for the "Remove this slot" row
+---   windowsByID, placeholder
+---   context: header; `text` with either `title` and `bundleID`, or `quote`,
+---     `rest`, `step` and `steps`
+---   pickLabel, cancelLabel: footer text for Enter and Escape
+---   onChoice: gets the chosen choice, or nil when the search is dismissed
 function picker.show(options)
-  chooser = hs.chooser.new(options.onChoice)
-  chooser:searchSubText(true)
-  chooser:rows(ROWS)
-  chooser:placeholderText(options.placeholder)
-  chooser:choices(options.choices)
-  chooser:showCallback(function()
-    shownID = nil
-    poller = hs.timer.doEvery(POLL_SECONDS, function() refresh(options.windowsByID) end)
-  end)
-  chooser:hideCallback(function()
-    poller:stop()
-    clearPreview()
-  end)
-  chooser:show()
+  current = options
+  previews = {}
+  previous = hs.window.focusedWindow()
+  local area = hs.screen.mainScreen():frame()
+  webview:frame({
+    x = area.x + (area.w - PANEL.w) / 2 - MARGIN,
+    y = area.y + area.h * TOP_RATIO - MARGIN,
+    w = PANEL.w + 2 * MARGIN,
+    h = PANEL.h + 2 * MARGIN,
+  })
+  local context = options.context or {}
+  webview:evaluateJavaScript("ll.open(" .. hs.json.encode({
+    theme = theme.appearance(),
+    context = {
+      text = context.text,
+      title = context.title,
+      icon = appIcon(context.bundleID),
+      quote = context.quote,
+      rest = context.rest,
+      step = context.step,
+      steps = context.steps,
+    },
+    placeholder = options.placeholder,
+    pickLabel = options.pickLabel or "Pick",
+    cancelLabel = options.cancelLabel or "close",
+    rows = rows(options),
+  }) .. ")")
+  webview:show()
+  webview:hswindow():focus()
 end
 
 return picker

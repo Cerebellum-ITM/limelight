@@ -184,14 +184,12 @@ local function companionChoices(slot)
   local byID = {}
   for _, window in ipairs(hs.window.orderedWindows()) do
     if window:isStandard() and window:id() ~= slot.window:id() then
-      local bundleID = clusters.bundleOf(window)
-      local prefix = isCompanion[window:id()] and "Companion, pick to remove  ·  " or ""
+      local companion = isCompanion[window:id()] == true
       byID[window:id()] = window
       table.insert(choices, {
-        text = window:application():name(),
-        subText = prefix .. picker.label(window),
-        image = bundleID and hs.image.imageFromAppBundle(bundleID),
         windowID = window:id(),
+        companion = companion,
+        pickLabel = companion and "Remove companion" or nil,
       })
     end
   end
@@ -230,6 +228,7 @@ end
 function reading.setup(userConfig)
   config = userConfig
   radial.setup(config)
+  picker.setup()
   local keys = config.navigation.keys
   local mods = config.modifiers
   modal = hs.hotkey.modal.new()
@@ -311,7 +310,10 @@ function reading.pickCompanion()
   picker.show({
     choices = choices,
     windowsByID = byID,
-    placeholder = "Window to show beside " .. reader.window:title(),
+    placeholder = "Search windows",
+    context = { text = "Companion for", title = reader.window:title(), bundleID = reader.bundleID },
+    pickLabel = "Add as companion",
+    cancelLabel = "close",
     onChoice = function(choice)
       if choice then toggleCompanion(cluster, reader, byID[choice.windowID]) end
     end,

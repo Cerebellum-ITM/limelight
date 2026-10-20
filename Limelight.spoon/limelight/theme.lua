@@ -1,7 +1,8 @@
 -- Canvas side of the "Stage light" tokens in docs/design/visual-proposal.html.
+-- The webview side is web/theme.css; a color changed here changes there too.
 local theme = {}
 
--- The Spoon's folder, which holds icons/ next to limelight/.
+-- The Spoon's folder, which holds icons/ and web/ next to limelight/.
 theme.root = hs.spoons.scriptPath():match("^(.*/)limelight/$")
 
 local function hex(value, alpha)
