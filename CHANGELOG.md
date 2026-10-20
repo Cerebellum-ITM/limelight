@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The menu bar item's Notices menu moves notices to the top, center or bottom
+  and sets their distance from the edge; the choice is remembered.
 - The reading grid keeps a small number badge on each cluster window, at the
   corner nearest the middle of the screen; the focused one takes the accent.
 - `Hyper+Tab` with nothing enlarged moves focus through the cluster windows.

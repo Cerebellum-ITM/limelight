@@ -104,6 +104,9 @@ settings.defaults = {
   },
 
   -- `seconds` is for the mode switch, `info_seconds` for every other message.
+  -- position: "top", "center" or "bottom"; `offset` (points from that edge)
+  -- defaults to 10 at the top and 80 at the bottom. The menu bar item's
+  -- Notices menu changes both and remembers the choice.
   toast = { position = "top", seconds = 0.8, info_seconds = 1.4 },
 
   -- "dark", "light" or "system" (follow macOS). The menu bar item can change

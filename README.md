@@ -78,7 +78,9 @@ Every number key also works from the numeric keypad (`pad1`..`pad9`, `pad0`,
 `padenter`), so a laptop and an external keyboard behave the same.
 
 Limelight is dark by default. The menu bar item's **Appearance** menu switches
-between Dark, Light and Match macOS, and remembers the choice.
+between Dark, Light and Match macOS, and remembers the choice. Its **Notices**
+menu places the notices at the top, center or bottom of the screen and sets
+how far from the edge they sit.
 
 Every key and setting can be changed in `~/.config/limelight/config.lua`; the
 defaults are in [settings.lua](Limelight.spoon/limelight/settings.lua).
