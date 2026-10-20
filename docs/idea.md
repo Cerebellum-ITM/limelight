@@ -279,7 +279,9 @@ On entering reading mode and on returning to the grid with `Hyper+0`, each
 cluster window shows a small number badge for a few seconds
 (`badge_seconds`, 3 by default) at its corner nearest the middle of the
 screen, so in a 2x2 grid the numbers gather where the windows meet. The
-focused window's badge takes the accent. Kept on screen permanently they
+focused window's badge takes the accent. Any other reading action (enlarging,
+sending the cluster behind, navigation, replace, the search or the radial)
+hides them at once. Kept on screen permanently they
 got in the way of the windows' own controls.
 
 ### Navigation state (key capture)
