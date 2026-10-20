@@ -57,17 +57,17 @@ Reading mode:
 | Key | Action |
 |---|---|
 | `Hyper+1..9` | Enlarge window N |
-| `Hyper+0` | Return everything to its place |
+| `Hyper+0` | Return everything to its place; again sends the cluster behind the other windows on its screen; again brings it back on top |
 | `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
 | `Hyper+Space` | While a window is enlarged: search any window (type to filter by app or title, arrows to move, `Cmd+1..9` or `Enter` to pick; a snapshot of the highlighted one shows beside the list) and add it as a companion; pick it again to remove it |
 | `Hyper+Tab` | Move focus between the enlarged window and its companions on screen |
 | `Hyper+L` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
 
-Right after entering reading mode, plain keys are captured for a few seconds,
-shown by a pill at the bottom of the screen that counts down: `Q`/`W` or
+`Hyper+W` only switches the mode. In reading mode, `Hyper+N` starts navigating:
+plain keys are captured for a few seconds, shown by a pill at the bottom of the screen that counts down: `Q`/`W` or
 arrows move a highlight that previews the window at 60% and dims the rest of
 the screen, `1..9` jump to a window, `Enter` (or a click) enlarges it, `Esc`
-cancels.
+or `Hyper+N` again cancels.
 
 Every number key also works from the numeric keypad (`pad1`..`pad9`, `pad0`,
 `padenter`), so a laptop and an external keyboard behave the same.

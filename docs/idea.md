@@ -143,7 +143,7 @@ detected) or only when the user re-enters reading mode / triggers it.
 | `Hyper+N` | Enlarge window N over the reading zone (on top, covers the others; **no reflow** of the rest). |
 | `Hyper+N` again | Next layout in window N's cycle (§6); with a single layout, return it to its place. |
 | `Hyper+M` (another number) | Return the current one, enlarge M. |
-| `Hyper+0` | Return everything to its place. |
+| `Hyper+0` | Return everything to its place. Pressed again with everything in place, it sends the cluster behind the other windows on its screen (to work on something else); again brings the cluster back on top. |
 
 `Hyper+5` is deliberately **not** "full screen" here, because the numbers
 are window indices in this mode.
@@ -231,8 +231,9 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | Key | Action |
 |---|---|
 | `Hyper+W` | Toggle mode (layout ↔ reading). Entering reading mode restores the cluster. |
+| `Hyper+N` | Reading mode: open / close the navigation state |
 | `Hyper+1..9` | Reading mode: enlarge window N / cycle its layouts |
-| `Hyper+0` | Reading mode: return all |
+| `Hyper+0` | Reading mode: return all / send the cluster behind / bring it back |
 | `Hyper+B` | Bind / unbind focused window |
 | `Hyper+S` | Save cluster layout (saved layout only) |
 | `Hyper+Space` | Window search → add or remove a companion (only while a window is enlarged) |
@@ -244,8 +245,10 @@ other windows (any app, any monitor, bound or not) shown beside it.
 
 ### Navigation state (key capture)
 
-Entering reading mode also opens a short-lived **navigation state** where
-plain keys work without Hyper:
+In reading mode, `Hyper+N` opens a short-lived **navigation state** where
+plain keys work without Hyper (`Hyper+N` again closes it). Entering reading
+mode with `Hyper+W` does not open it: the mode switch alone looked like
+reading mode turning itself off once the navigation timed out.
 
 | Key | Action |
 |---|---|
@@ -265,8 +268,6 @@ by surprise.
 
 **[open]**
 
-- Whether `Hyper+W` always opens the navigation state, or a separate key
-  does.
 - **[experiment]** Live preview: moving the highlight enlarges the
   highlighted window to a **preview size** (~60% of the reading zone) so
   it can be read before committing; `Enter` makes it full size. If the

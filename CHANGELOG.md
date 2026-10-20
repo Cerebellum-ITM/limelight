@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `Hyper+0` pressed again with everything in place sends the cluster behind
+  the other windows on its screen, and once more brings it back on top.
+- `Hyper+W` enters reading mode without capturing keys; navigation with
+  preview opens on demand with `Hyper+N`.
 - Limelight is dark by default; the menu bar item's Appearance menu switches
   between Dark, Light and Match macOS and remembers the choice.
 - Design document describing modes, clusters, reading mode, temporary split,

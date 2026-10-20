@@ -12,6 +12,7 @@ local config
 local enlarged = {} -- screen UUID -> slot
 local steps = {} -- screen UUID -> position in the enlarged slot's layout cycle
 local homes = {} -- companion window ID -> { window, frame, owner } while on stage
+local isBehind = false -- the clusters were sent behind the other windows
 local navigation
 local modal
 local clickTap
@@ -121,6 +122,24 @@ local function restore(cluster)
     end
   end
   if focused and clusters.slotOf(focused) then focused:focus() end
+end
+
+-- macOS has no call to lower a window, so the other windows on the screen
+-- are raised over the cluster instead, back to front to keep their order.
+local function sendBehind(cluster)
+  local screenID = cluster.screenID
+  local members = {}
+  for _, slot in ipairs(cluster.slots) do
+    if slot.window then members[slot.window:id()] = true end
+  end
+  local others = {}
+  for _, window in ipairs(hs.window.orderedWindows()) do
+    if window:isStandard() and not members[window:id()] and window:screen():getUUID() == screenID then
+      table.insert(others, window)
+    end
+  end
+  for index = #others, 1, -1 do others[index]:focus() end
+  return #others > 0
 end
 
 local function drawOverlays()
@@ -268,14 +287,21 @@ function reading.enter()
     for _, slot in pairs(enlarged) do sendCompanionsHome(slot) end
     enlarged = {}
     steps = {}
+    isBehind = false
     for _, cluster in ipairs(clusters.active()) do
       clusters.arrange(cluster)
       restore(cluster)
     end
-    startNavigation(reading.targetCluster())
   end
   local unresolved = recovery.resolve()
   if #unresolved > 0 then recovery.reassign(unresolved, finish) else finish() end
+end
+
+function reading.toggleNavigation()
+  if navigation then return stopNavigation(true) end
+  local cluster = reading.targetCluster()
+  if not cluster then return ui.toast("No cluster on this screen") end
+  startNavigation(cluster)
 end
 
 function reading.leave()
@@ -288,11 +314,25 @@ function reading.toggleWindow(index)
   local slot = cluster and cluster.slots[index]
   if not slot then return ui.toast("No window " .. index) end
   if not slot.window then return ui.toast("Window " .. index .. " is not open") end
+  isBehind = false
   if enlarged[cluster.screenID] == slot then advance(cluster) else enlarge(cluster, slot) end
 end
 
+-- Steps through three states: windows back in place and on top, then the
+-- clusters behind everything else, then on top again.
 function reading.returnAll()
   stopNavigation(true)
+  local anyEnlarged = next(enlarged) ~= nil
+  if not anyEnlarged and not isBehind then
+    local anyRaised = false
+    for _, cluster in ipairs(clusters.active()) do
+      if sendBehind(cluster) then anyRaised = true end
+    end
+    if not anyRaised then return ui.toast("No other windows to bring forward") end
+    isBehind = true
+    return ui.toast("Cluster sent behind")
+  end
+  isBehind = false
   -- companions were focused last, so without restore() they would stay on
   -- top of the cluster after going back to their own frames
   for _, cluster in ipairs(clusters.active()) do
