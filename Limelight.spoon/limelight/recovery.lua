@@ -97,7 +97,7 @@ function recovery.reassign(unresolved, onDone)
     local byID = {}
     for _, window in ipairs(candidatesFor(hs.window.allWindows(), entry.slot.bundleID, clusters.takenWindowIDs())) do
       byID[window:id()] = window
-      table.insert(choices, { text = window:title(), subText = window:screen():name(), windowID = window:id() })
+      table.insert(choices, { text = picker.label(window), windowID = window:id() })
     end
     table.insert(choices, { text = "Remove this slot", subText = "Unbind it from its cluster", remove = true })
 

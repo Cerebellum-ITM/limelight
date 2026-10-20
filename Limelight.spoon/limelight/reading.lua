@@ -187,7 +187,7 @@ local function companionChoices(slot)
       byID[window:id()] = window
       table.insert(choices, {
         text = window:application():name(),
-        subText = prefix .. window:title() .. "  ·  " .. window:screen():name(),
+        subText = prefix .. picker.label(window),
         image = bundleID and hs.image.imageFromAppBundle(bundleID),
         windowID = window:id(),
       })

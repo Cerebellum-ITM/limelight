@@ -82,6 +82,13 @@ local function refresh(windowsByID)
   if id and windowsByID[id] then showPreview(windowsByID[id]) end
 end
 
+-- What a row says about a window, and what typing matches against: its
+-- title; the monitor only stands in for an untitled window.
+function picker.label(window)
+  local title = window:title()
+  return title ~= "" and title or window:screen():name()
+end
+
 --- Opens a chooser that filters as you type (app name and window title) and
 --- shows a snapshot of the highlighted window below it. Choices may carry a
 --- `windowID` key into `windowsByID`. `onChoice` gets the chosen row, or nil

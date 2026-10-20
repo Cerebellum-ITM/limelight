@@ -25,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   windows added beside it, pressing its number again cycles its own list of
   layouts, and a layouts radial (`Hyper+L`, `Hyper+pad+`)
   picks which layouts are in that cycle.
+- The window search shows each window's title instead of its monitor, and
+  typing no longer matches monitor names.
 - `Hyper+pad.` no longer opens the layouts radial: it contains the macOS
   sysdiagnose shortcut.
 - `Hyper+Tab` moves focus between the enlarged window and its companions on
