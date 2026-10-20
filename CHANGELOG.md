@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Closing a cluster window while in reading mode (Cmd+W or otherwise) drops it
+  from the cluster right away and the grid reflows to the windows left.
 - The window search tags rows that are already in the cluster with a green
   "Window N" chip, distinct from the blue Companion one.
 - `Hyper+R` lists the other cluster windows first; picking one swaps the two

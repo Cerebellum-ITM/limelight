@@ -14,6 +14,10 @@ local steps = {} -- screen UUID -> position in the enlarged slot's layout cycle
 local homes = {} -- companion window ID -> { window, frame, owner } while on stage
 local isBehind = false -- the clusters were sent behind the other windows
 local badgeTimer
+local closeWatcher
+-- hs.window.filter would announce closed windows but takes seconds to start,
+-- so cluster windows are checked on this interval while reading mode is on.
+local CLOSE_CHECK_SECONDS = 1
 local navigation
 local replacing -- { cluster, timer } while waiting for the number to replace
 local modal
@@ -377,6 +381,35 @@ local function flashBadges()
   end)
 end
 
+-- Closed means the app is the same process but the window is gone; a quit
+-- app keeps its slots so a relaunch can recover them.
+local function isClosed(slot)
+  if not slot.window or slot.window:isStandard() then return false end
+  return slot.pid ~= nil and hs.application.applicationForPID(slot.pid) ~= nil
+end
+
+local function dropClosedWindows()
+  for _, cluster in ipairs(clusters.active()) do
+    local closed = {}
+    for _, slot in ipairs(cluster.slots) do
+      if isClosed(slot) then table.insert(closed, slot) end
+    end
+    if #closed > 0 then
+      for _, slot in ipairs(closed) do
+        reading.forget(slot)
+        clusters.removeSlot(cluster, slot)
+      end
+      reading.refresh(cluster)
+      flashBadges()
+    end
+  end
+end
+
+local function watchClosedWindows()
+  if closeWatcher then closeWatcher:stop() end
+  closeWatcher = hs.timer.doEvery(CLOSE_CHECK_SECONDS, dropClosedWindows)
+end
+
 function reading.setup(userConfig)
   config = userConfig
   radial.setup(config)
@@ -434,6 +467,7 @@ function reading.enter()
       restore(cluster)
     end
     flashBadges()
+    watchClosedWindows()
   end
   local unresolved = recovery.resolve()
   if #unresolved > 0 then recovery.reassign(unresolved, finish) else finish() end
@@ -475,7 +509,13 @@ function reading.replaceWindow()
   })
 end
 
+function reading.resume()
+  watchClosedWindows()
+end
+
 function reading.leave()
+  if closeWatcher then closeWatcher:stop() end
+  closeWatcher = nil
   stopBadges()
   stopReplacing()
   stopNavigation(true)
