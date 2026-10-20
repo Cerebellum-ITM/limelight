@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Entering reading mode with the cluster already in place and on top moves and
+  focuses nothing, so switching modes quickly no longer flicks through the
+  windows.
 - Switching windows in reading mode enlarges the new window on top first, so
   the previous one shrinks behind it out of sight.
 - The current mode survives a Hammerspoon restart or a reboot; coming back in
