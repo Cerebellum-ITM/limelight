@@ -100,7 +100,8 @@ the cells left-to-right, top-to-bottom. Binding or unbinding reflows the
 grid (immediately when in reading mode).
 
 A **saved** layout is the alternative (`cluster_layout = "saved"`): binding
-records the window's current frame, `Hyper+S` stores the arrangement made
+records the window's current frame, a save key (unbound by default; set
+`keys.save` in the config) stores the arrangement made
 by hand, and windows are numbered by position. Nothing is saved implicitly.
 
 **[open]** A shortcut to swap two windows' positions in the grid, so the
@@ -247,7 +248,6 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+1..9` | Reading mode: enlarge window N / cycle its layouts |
 | `Hyper+0` | Reading mode: return all / send the cluster behind / bring it back |
 | `Hyper+B` | Bind / unbind focused window |
-| `Hyper+S` | Save cluster layout (saved layout only) |
 | `Hyper+Space` | Window search → add or remove a companion (only while a window is enlarged) |
 | `Hyper+Tab` | Focus the next window on stage: the enlarged one and its companions on screen |
 | `Hyper+Space` | Layout mode: search any window and bring it here until focus moves on (§3) |

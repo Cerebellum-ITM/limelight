@@ -15,7 +15,9 @@ settings.defaults = {
   keys = {
     toggle_mode = "hyper+w",
     bind = "hyper+b",
-    save = "hyper+s",
+    -- unbound by default: only "saved" cluster layouts use it, and hyper+s
+    -- is a common app launcher shortcut
+    save = {},
     window = { "hyper+%d", "hyper+pad%d" },
     -- not hyper+escape: it contains cmd+alt+shift+escape, the macOS force quit
     return_all = { "hyper+0", "hyper+pad0" },
@@ -70,7 +72,7 @@ settings.defaults = {
 
   -- Where cluster windows live in reading mode: "grid" fills the screen with
   -- a grid sized to the number of windows, numbered in binding order;
-  -- "saved" keeps the frames stored with Hyper+S, numbered by position.
+  -- "saved" keeps the frames stored with keys.save, numbered by position.
   cluster_layout = "grid",
 
   -- Which cluster Hyper+N acts on: "focus" (screen of the focused window) or

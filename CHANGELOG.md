@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `Hyper+S` is free again: saving a hand-made cluster layout has no default
+  key and is set with `keys.save` when `cluster_layout = "saved"`.
 - `Hyper+Space` in layout mode searches every window and brings the chosen
   one to the monitor in use; it returns to its place when focus moves on.
 - `Hyper+0` pressed again with everything in place sends the cluster behind

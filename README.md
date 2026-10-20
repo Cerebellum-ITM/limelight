@@ -36,7 +36,6 @@ plain keys are captured); a toast appears on every switch.
 | `Hyper+W` | Switch mode (entering reading mode restores every cluster) |
 | `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
 | `Hyper+pad+` | Move the focused window to the next monitor (both modes) |
-| `Hyper+S` | Save the arrangement by hand (only with `cluster_layout = "saved"`) |
 
 Layout mode, focused window only (`Move` = Hyper by default; the same numbers
 select windows in reading mode):
