@@ -12,6 +12,7 @@ local layout = require("limelight.layout")
 local reading = require("limelight.reading")
 local recovery = require("limelight.recovery")
 local settings = require("limelight.settings")
+local summon = require("limelight.summon")
 local theme = require("limelight.theme")
 local ui = require("limelight.ui")
 
@@ -38,6 +39,7 @@ local function setMode(next)
   if next == mode then return end
   if mode then setEnabled(modeKeys[mode], false) end
   if mode == "reading" then reading.leave() end
+  summon.release()
   mode = next
   setEnabled(modeKeys[mode], true)
   ui.setMode(mode)
@@ -98,6 +100,7 @@ function obj:start()
       reading.toggleWindow(index)
     end)
   end
+  hotkeys(modeKeys.layout, config.keys.summon, summon.pick)
   hotkeys(modeKeys.reading, config.keys.return_all, reading.returnAll)
   hotkeys(modeKeys.reading, config.keys.navigate, reading.toggleNavigation)
   hotkeys(modeKeys.reading, config.keys.companion, reading.pickCompanion)
