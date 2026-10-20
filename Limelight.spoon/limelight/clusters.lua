@@ -75,6 +75,7 @@ function clusters.persist()
         bundleID = slot.bundleID,
         title = slot.title,
         windowID = slot.windowID,
+        pid = slot.pid,
         cycle = slot.cycle,
       })
     end
@@ -126,10 +127,14 @@ function clusters.takenWindowIDs()
   return taken
 end
 
+-- The app's process ID tells a closed window (same process, window gone) from
+-- a relaunched app (new process, every window ID changed).
 function clusters.assign(slot, window)
+  local app = window:application()
   slot.window = window
   slot.windowID = window:id()
   slot.title = window:title()
+  slot.pid = app and app:pid()
 end
 
 function clusters.removeSlot(cluster, slot)
