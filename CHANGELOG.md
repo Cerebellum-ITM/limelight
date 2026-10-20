@@ -51,3 +51,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   current one lit, other messages carry a glyph (a window number when binding),
   they fade in and out, and they follow the macOS light or dark appearance.
   `toast.info_seconds` sets how long non-mode toasts stay.
+- Reading navigation follows the visual proposal: rounded number badges, a
+  blue outline around the previewed window with the rest of the screen dimmed,
+  and a pill that lists the window numbers and counts down the key capture.
+  The `Hyper+Tab` focus flash is drawn inside the window with a "2 of 3" chip
+  and its title.

@@ -3,10 +3,9 @@ local theme = require("limelight.theme")
 local ui = {}
 
 local TITLES = { layout = "Layout", reading = "Reading" }
-local BADGE_SIZE = 56
-local BADGE_COLOR = { red = 0.1, green = 0.1, blue = 0.1, alpha = 0.85 }
-local HIGHLIGHT_COLOR = { red = 1, green = 0.75, blue = 0.2, alpha = 0.95 }
-local FLASH_SECONDS = 0.35
+local FLASH_FADE_IN = 0.05
+local FLASH_HOLD = 0.3
+local FLASH_FADE_OUT = 0.3
 -- transparent room around a toast for its shadow
 local TOAST_MARGIN = 40
 local TOAST_FADE_IN = 0.12
@@ -15,11 +14,13 @@ local MENU_BAR_GAP = 10
 local DOCK_GAP = 80
 
 local toastConfig
+local navigationConfig
 local toastCanvas
 local toastTimer
 local menubar
 local currentMode
-local overlays = {}
+local overlayCanvas
+local countdownTimer
 local flashCanvas
 local flashTimer
 
@@ -218,6 +219,7 @@ end
 
 function ui.setup(config, configDir, onSelectMode)
   toastConfig = config.toast
+  navigationConfig = config.navigation
   menubar = hs.menubar.new()
   menubar:setMenu(function()
     return {
@@ -311,68 +313,341 @@ function ui.modeToast(mode)
   present({ w = width, h = 44 }, elements, toastConfig.seconds)
 end
 
+local function shifted(frame, origin)
+  return { x = frame.x - origin.x, y = frame.y - origin.y, w = frame.w, h = frame.h }
+end
+
+local function overlaps(a, b)
+  return a.x < b.x + b.w and a.x + a.w > b.x and a.y < b.y + b.h and a.y + a.h > b.y
+end
+
+local KEY_GLYPHS = { left = "←", right = "→", up = "↑", down = "↓", ["return"] = "↵", padenter = "⌤", escape = "esc" }
+
+local function keyLabel(value)
+  local spec = type(value) == "string" and value or value[1]
+  local key = spec:match("[^+]+$")
+  return KEY_GLYPHS[key] or (#key == 1 and key:upper() or key)
+end
+
 local function badge(index, frame, highlighted)
-  local canvas = hs.canvas.new({
-    x = frame.x + (frame.w - BADGE_SIZE) / 2,
-    y = frame.y + 40,
-    w = BADGE_SIZE,
-    h = BADGE_SIZE,
-  })
-  canvas:appendElements(
+  local colors = theme.overlay
+  local size = highlighted and 60 or 48
+  local radius = highlighted and theme.radius.badgeHighlighted or theme.radius.badge
+  local box = { x = frame.x + (frame.w - size) / 2, y = frame.y + 20, w = size, h = size }
+  local textSize = highlighted and 32 or 26
+  local list = {
     {
       type = "rectangle",
       action = "fill",
-      fillColor = highlighted and HIGHLIGHT_COLOR or BADGE_COLOR,
-      roundedRectRadii = { xRadius = 12, yRadius = 12 },
+      fillColor = highlighted and colors.accent or colors.fill,
+      roundedRectRadii = rounded(radius),
+      frame = box,
+      withShadow = true,
+      shadow = theme.shadow(colors.shadow, highlighted and 12 or 9, highlighted and 8 or 6),
     },
     {
-      type = "text",
-      text = tostring(index),
-      textSize = 32,
-      textColor = { white = 1 },
-      textAlignment = "center",
-      frame = { x = 0, y = 6, w = BADGE_SIZE, h = BADGE_SIZE },
-    }
-  )
-  return canvas
+      type = "rectangle",
+      action = "stroke",
+      strokeColor = highlighted and colors.hairline or colors.ring,
+      strokeWidth = 1,
+      roundedRectRadii = rounded(highlighted and radius + 0.5 or radius - 0.5),
+      frame = inset(box, highlighted and -0.5 or 0.5),
+    },
+  }
+  local height = theme.textSize("0", theme.font.rounded, textSize).h
+  table.insert(list, label(
+    tostring(index),
+    theme.font.rounded,
+    textSize,
+    highlighted and colors.onAccent or colors.text,
+    { x = box.x, y = box.y + (size - height) / 2, w = size, h = height },
+    "center"
+  ))
+  return list, box
 end
 
-local function border(frame)
-  local canvas = hs.canvas.new(frame)
-  canvas:appendElements({ type = "rectangle", action = "stroke", strokeColor = HIGHLIGHT_COLOR, strokeWidth = 6 })
-  return canvas
+-- 1 pt black hairline, then the 3 pt accent stroke, both just outside the
+-- frame, with a glow behind them.
+local function outline(frame)
+  local colors = theme.overlay
+  local width = theme.outlineWidth
+  local radius = theme.radius.window
+  local ring = inset(frame, -(1 + width / 2))
+  return {
+    {
+      type = "rectangle",
+      action = "stroke",
+      strokeColor = colors.accent,
+      strokeWidth = width,
+      roundedRectRadii = rounded(radius + 1 + width / 2),
+      frame = ring,
+      withShadow = true,
+      shadow = { blurRadius = 17, color = colors.glow, offset = { h = 0, w = 0 } },
+    },
+    {
+      type = "rectangle",
+      action = "stroke",
+      strokeColor = colors.hairline,
+      strokeWidth = 1,
+      roundedRectRadii = rounded(radius + 0.5),
+      frame = inset(frame, -0.5),
+    },
+  }
 end
 
--- Outlines a window for a moment, so a focus change is visible.
-function ui.flash(frame)
-  if flashTimer then flashTimer:stop() end
-  if flashCanvas then flashCanvas:delete() end
-  flashCanvas = border(frame)
-  flashCanvas:level(hs.canvas.windowLevels.overlay)
-  flashCanvas:show()
-  flashTimer = hs.timer.doAfter(FLASH_SECONDS, function()
-    flashCanvas:delete()
-    flashCanvas = nil
-    flashTimer = nil
-  end)
+-- Four rectangles around the preview and its outline, the only lit area.
+local function dim(area, preview)
+  local hole = inset(preview, -(1 + theme.outlineWidth))
+  local right, bottom = hole.x + hole.w, hole.y + hole.h
+  local list = {}
+  for _, frame in ipairs({
+    { x = 0, y = 0, w = area.w, h = hole.y },
+    { x = 0, y = bottom, w = area.w, h = area.h - bottom },
+    { x = 0, y = hole.y, w = hole.x, h = hole.h },
+    { x = right, y = hole.y, w = area.w - right, h = hole.h },
+  }) do
+    table.insert(list, { type = "rectangle", action = "fill", fillColor = theme.overlay.scrim, frame = frame })
+  end
+  return list
+end
+
+local function keyChip(text, x, y)
+  local colors = theme.overlay
+  local width = math.max(18, math.ceil(theme.textSize(text, theme.font.medium, 11).w) + 10)
+  return {
+    {
+      type = "rectangle",
+      action = "fill",
+      fillColor = colors.key,
+      roundedRectRadii = rounded(5),
+      frame = { x = x, y = y, w = width, h = 18 },
+    },
+    label(text, theme.font.medium, 11, colors.text, { x = x, y = y + 2, w = width, h = 14 }, "center"),
+  }, width
+end
+
+--- The "keys are being captured" pill: a dot, every window number with the
+--- highlighted one lit, the navigation keys, and a bar that empties as the
+--- capture times out. Returns its elements and the index of the bar.
+local function capturePill(area, count, highlighted)
+  local colors = theme.overlay
+  local keys = navigationConfig.keys
+  local groups = {
+    { keys = { keyLabel(keys.previous), keyLabel(keys.next) }, text = "move" },
+    { keys = { keyLabel(keys.confirm) }, text = "enlarge" },
+    { keys = { keyLabel(keys.cancel) }, text = "leave" },
+  }
+  local title = "Navigating"
+  local titleWidth = math.ceil(theme.textSize(title, theme.font.semibold, 13).w)
+  local numbersWidth = count * 24 + (count - 1) * 3
+
+  -- laid out from the pill's left edge, moved into place below
+  local parts = {}
+  local x = 14
+  local dotX = x
+  x = x + 8 + 14
+  local titleX = x
+  x = x + titleWidth + 14
+  local numbersX = x
+  x = x + numbersWidth + 14
+  for groupIndex, group in ipairs(groups) do
+    for _, key in ipairs(group.keys) do
+      local elements, width = keyChip(key, x, 11)
+      append(parts, elements)
+      x = x + width + 4
+    end
+    local width = math.ceil(theme.textSize(group.text, theme.font.regular, 12).w)
+    table.insert(parts, label(group.text, theme.font.regular, 12, colors.textSecondary, { x = x, y = 12, w = width + 4, h = 16 }))
+    x = x + width + (groupIndex < #groups and 10 or 0)
+  end
+  local width, height = x + 14, 40
+
+  local origin = { x = area.x + (area.w - width) / 2, y = area.y + area.h - 28 - height }
+  local function at(frame) return { x = origin.x + frame.x, y = origin.y + frame.y, w = frame.w, h = frame.h } end
+  local pill = at({ x = 0, y = 0, w = width, h = height })
+  local list = {
+    {
+      type = "rectangle",
+      action = "fill",
+      fillColor = colors.fill,
+      roundedRectRadii = rounded(20),
+      frame = pill,
+      withShadow = true,
+      shadow = theme.shadow(colors.shadow, 14, 10),
+    },
+    {
+      type = "rectangle",
+      action = "stroke",
+      strokeColor = colors.ring,
+      strokeWidth = 1,
+      roundedRectRadii = rounded(19.5),
+      frame = inset(pill, 0.5),
+    },
+    { type = "circle", action = "fill", fillColor = colors.glow, center = { x = origin.x + dotX + 4, y = origin.y + 20 }, radius = 7 },
+    { type = "circle", action = "fill", fillColor = colors.accent, center = { x = origin.x + dotX + 4, y = origin.y + 20 }, radius = 4 },
+    label(title, theme.font.semibold, 13, colors.text, at({ x = titleX, y = 11.5, w = titleWidth + 4, h = 18 })),
+  }
+  for number = 1, count do
+    local on = number == highlighted
+    local box = at({ x = numbersX + (number - 1) * 27, y = 8, w = 24, h = 24 })
+    table.insert(list, { type = "rectangle", action = "fill", fillColor = on and colors.accent or colors.key, roundedRectRadii = rounded(7), frame = box })
+    table.insert(list, label(tostring(number), theme.font.rounded, 13, on and colors.onAccent or colors.textSecondary, { x = box.x, y = box.y + 4, w = 24, h = 17 }, "center"))
+  end
+  for _, element in ipairs(parts) do
+    element.frame = at(element.frame)
+    table.insert(list, element)
+  end
+  table.insert(list, {
+    type = "rectangle",
+    action = "fill",
+    fillColor = { red = colors.accent.red, green = colors.accent.green, blue = colors.accent.blue, alpha = 0.7 },
+    roundedRectRadii = rounded(1),
+    frame = at({ x = 14, y = height - 2, w = width - 28, h = 2 }),
+  })
+  return list, #list
 end
 
 function ui.hideOverlays()
-  for _, canvas in ipairs(overlays) do canvas:delete() end
-  overlays = {}
+  if countdownTimer then countdownTimer:stop() end
+  countdownTimer = nil
+  if overlayCanvas then overlayCanvas:delete() end
+  overlayCanvas = nil
 end
 
--- entries: { index, frame, highlighted }
-function ui.showOverlays(entries)
-  ui.hideOverlays()
+--- Draws reading navigation on `screen`: a number badge on each cluster
+--- window, the highlighted one outlined with the rest of the screen dimmed,
+--- and the capture pill, whose countdown restarts with every call.
+--- entries: { index, frame, highlighted }
+function ui.showOverlays(screen, entries)
+  local full = screen:fullFrame()
+  local area = shifted(screen:frame(), full)
+  local preview
+  local highlightedIndex
   for _, entry in ipairs(entries) do
-    if entry.highlighted then table.insert(overlays, border(entry.frame)) end
-    table.insert(overlays, badge(entry.index, entry.frame, entry.highlighted))
+    if entry.highlighted then
+      preview = shifted(entry.frame, full)
+      highlightedIndex = entry.index
+    end
   end
-  for _, canvas in ipairs(overlays) do
-    canvas:level(hs.canvas.windowLevels.overlay)
-    canvas:show()
+
+  local list = {}
+  if preview then
+    append(list, dim(full, preview))
+    append(list, outline(preview))
   end
+  for _, entry in ipairs(entries) do
+    if not entry.highlighted then
+      local elements, box = badge(entry.index, shifted(entry.frame, full), false)
+      if not (preview and overlaps(box, preview)) then append(list, elements) end
+    end
+  end
+  if preview then append(list, (badge(highlightedIndex, preview, true))) end
+  local count = 0
+  for _, entry in ipairs(entries) do count = math.max(count, entry.index) end
+  local pill, barIndex = capturePill(area, count, highlightedIndex)
+  append(list, pill)
+
+  if not overlayCanvas then
+    overlayCanvas = hs.canvas.new(full)
+    overlayCanvas:level(hs.canvas.windowLevels.overlay)
+  end
+  overlayCanvas:frame(full)
+  overlayCanvas:replaceElements(list)
+  overlayCanvas:show()
+
+  local bar = list[barIndex].frame
+  local seconds = navigationConfig.timeout_seconds
+  local started = hs.timer.secondsSinceEpoch()
+  if countdownTimer then countdownTimer:stop() end
+  countdownTimer = hs.timer.doEvery(0.25, function()
+    local left = math.max(0, 1 - (hs.timer.secondsSinceEpoch() - started) / seconds)
+    overlayCanvas[barIndex].frame = { x = bar.x, y = bar.y, w = bar.w * left, h = bar.h }
+  end)
+end
+
+--- Outlines a window for a moment, inside its frame so it never bleeds onto
+--- the window next to it, with a chip saying "2 of 3" and its title.
+function ui.flash(frame, position, count, title)
+  if flashTimer then flashTimer:stop() end
+  if flashCanvas then flashCanvas:delete() end
+  local colors = theme.overlay
+  local width = theme.outlineWidth
+  local radius = theme.radius.window
+  local box = { x = 0, y = 0, w = frame.w, h = frame.h }
+  local function glowRing(alpha, offset)
+    return {
+      type = "rectangle",
+      action = "stroke",
+      strokeColor = { red = colors.accent.red, green = colors.accent.green, blue = colors.accent.blue, alpha = alpha },
+      strokeWidth = width,
+      roundedRectRadii = rounded(math.max(radius - offset, 2)),
+      frame = inset(box, offset),
+    }
+  end
+  local list = {
+    glowRing(0.12, 1 + width * 2.5),
+    glowRing(0.30, 1 + width * 1.5),
+    {
+      type = "rectangle",
+      action = "stroke",
+      strokeColor = colors.accent,
+      strokeWidth = width,
+      roundedRectRadii = rounded(radius - 1 - width / 2),
+      frame = inset(box, 1 + width / 2),
+    },
+    {
+      type = "rectangle",
+      action = "stroke",
+      strokeColor = colors.hairline,
+      strokeWidth = 1,
+      roundedRectRadii = rounded(radius - 0.5),
+      frame = inset(box, 0.5),
+    },
+  }
+
+  local positionText = position .. " of " .. count
+  local positionWidth = math.ceil(theme.textSize(positionText, theme.font.rounded, 13).w)
+  local titleWidth = math.min(math.ceil(theme.textSize(title, theme.font.medium, 13).w) + 2, frame.w - positionWidth - 120)
+  local chipWidth = 12 + positionWidth + 8 + 1 + 8 + titleWidth + 12
+  local chip = { x = (frame.w - chipWidth) / 2, y = 16, w = chipWidth, h = 30 }
+  append(list, {
+    {
+      type = "rectangle",
+      action = "fill",
+      fillColor = colors.fill,
+      roundedRectRadii = rounded(15),
+      frame = chip,
+      withShadow = true,
+      shadow = theme.shadow(colors.shadow, 9, 6),
+    },
+    {
+      type = "rectangle",
+      action = "stroke",
+      strokeColor = colors.ring,
+      strokeWidth = 1,
+      roundedRectRadii = rounded(14.5),
+      frame = inset(chip, 0.5),
+    },
+    label(positionText, theme.font.rounded, 13, colors.accent, { x = chip.x + 12, y = chip.y + 6.5, w = positionWidth + 4, h = 18 }),
+    {
+      type = "rectangle",
+      action = "fill",
+      fillColor = { white = 1, alpha = 0.18 },
+      frame = { x = chip.x + 12 + positionWidth + 8, y = chip.y + 8, w = 1, h = 14 },
+    },
+    label(title, theme.font.medium, 13, colors.text, { x = chip.x + chipWidth - 12 - titleWidth, y = chip.y + 6.5, w = titleWidth, h = 18 }),
+  })
+
+  flashCanvas = hs.canvas.new(frame)
+  flashCanvas:level(hs.canvas.windowLevels.overlay)
+  flashCanvas:appendElements(list)
+  flashCanvas:show(FLASH_FADE_IN)
+  local canvas = flashCanvas
+  flashTimer = hs.timer.doAfter(FLASH_FADE_IN + FLASH_HOLD, function()
+    flashCanvas = nil
+    flashTimer = nil
+    canvas:delete(FLASH_FADE_OUT)
+  end)
 end
 
 return ui

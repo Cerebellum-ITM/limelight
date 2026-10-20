@@ -130,7 +130,7 @@ local function drawOverlays()
       table.insert(entries, { index = index, frame = slot.window:frame(), highlighted = index == navigation.index })
     end
   end
-  ui.showOverlays(entries)
+  ui.showOverlays(clusters.screenOf(navigation.cluster), entries)
 end
 
 local function stopNavigation(cancelPreview)
@@ -336,8 +336,9 @@ function reading.cycleFocus()
   for index, window in ipairs(ring) do
     if focused and window:id() == focused:id() then nextIndex = index % #ring + 1 end
   end
-  ring[nextIndex]:focus()
-  ui.flash(ring[nextIndex]:frame())
+  local window = ring[nextIndex]
+  window:focus()
+  ui.flash(window:frame(), nextIndex, #ring, window:title())
 end
 
 function reading.editLayouts()
