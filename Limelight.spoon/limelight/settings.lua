@@ -90,7 +90,8 @@ settings.defaults = {
     default_cycle = { "full", "bottom_quarter", "halves" },
   },
 
-  toast = { position = "top", seconds = 0.8 },
+  -- `seconds` is for the mode switch, `info_seconds` for every other message.
+  toast = { position = "top", seconds = 0.8, info_seconds = 1.4 },
 }
 
 local function isList(value)

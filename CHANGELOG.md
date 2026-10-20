@@ -47,3 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   whether a number moves the focused window or selects a cluster window.
 - Visual proposal ("Stage light") for every Limelight surface, with design
   tokens and the blue follow-spot accent as default (amber as alternative).
+- Toasts follow the visual proposal: the mode switch shows both modes with the
+  current one lit, other messages carry a glyph (a window number when binding),
+  they fade in and out, and they follow the macOS light or dark appearance.
+  `toast.info_seconds` sets how long non-mode toasts stay.

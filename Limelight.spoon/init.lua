@@ -40,7 +40,7 @@ local function setMode(next)
   mode = next
   setEnabled(modeKeys[mode], true)
   ui.setMode(mode)
-  ui.toast(mode == "reading" and "Reading mode" or "Layout mode")
+  ui.modeToast(mode)
   if mode == "reading" then reading.enter() end
 end
 
@@ -49,10 +49,10 @@ local function toggleBind()
   if not window then return end
   local bound, slot, index, cluster = clusters.toggleBind(window)
   if bound then
-    ui.toast("Bound as window " .. index)
+    ui.toast("Bound as window " .. index, index)
   else
     reading.forget(slot)
-    ui.toast("Unbound")
+    ui.toast("Unbound", "unbound")
   end
   if mode == "reading" then reading.refresh(cluster) end
 end
@@ -60,9 +60,9 @@ end
 local function save()
   local cluster = reading.targetCluster()
   if not cluster then return ui.toast("No cluster on this screen") end
-  if config.cluster_layout == "grid" then return ui.toast("Grid layout: nothing to save") end
+  if config.cluster_layout == "grid" then return ui.toast("Grid layout:", "grid", "nothing to save") end
   clusters.save(cluster, reading.isDisplaced)
-  ui.toast("Cluster saved")
+  ui.toast("Cluster saved", "check")
 end
 
 function obj:start()
