@@ -78,6 +78,10 @@ settings.defaults = {
   -- "saved" keeps the frames stored with keys.save, numbered by position.
   cluster_layout = "grid",
 
+  -- Small number badges on each cluster window while the reading grid is in
+  -- view (hidden while a window is enlarged).
+  badges = true,
+
   -- Which cluster Hyper+N acts on: "focus" (screen of the focused window) or
   -- "mouse" (screen under the pointer).
   cluster_target = "focus",

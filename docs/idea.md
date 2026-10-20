@@ -261,6 +261,15 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+P` | Preset chooser (save / apply) |
 | `Move+…` | Layout positions (§3) |
 
+### Grid badges
+
+While the reading grid is in view (nothing enlarged on that screen), each
+cluster window keeps a small number badge at its corner nearest the middle
+of the screen, so in a 2x2 grid the numbers gather where the windows meet.
+The focused window's badge takes the accent, which makes `Hyper+Tab` easy to
+follow. Badges hide while a window is enlarged, while navigation or replace
+draw their own, and while the cluster is sent behind.
+
 ### Navigation state (key capture)
 
 In reading mode, `Hyper+N` opens a short-lived **navigation state** where

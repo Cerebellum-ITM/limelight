@@ -566,6 +566,79 @@ local function capturePill(area, count, highlighted, content)
   return list, #list
 end
 
+local CORNER_BADGE = 26
+local CORNER_INSET = 10
+
+local cornerCanvases = {}
+local cornerSignature
+
+-- The corner nearest the middle of the screen, so in a grid the numbers
+-- gather where the windows meet instead of sitting on title bars.
+local function innerCorner(frame, area)
+  local centerX, centerY = frame.x + frame.w / 2, frame.y + frame.h / 2
+  local middleX, middleY = area.x + area.w / 2, area.y + area.h / 2
+  local x = centerX < middleX - 1 and frame.x + frame.w - CORNER_INSET - CORNER_BADGE or frame.x + CORNER_INSET
+  local y = centerY < middleY - 1 and frame.y + frame.h - CORNER_INSET - CORNER_BADGE or frame.y + CORNER_INSET
+  return { x = x, y = y, w = CORNER_BADGE, h = CORNER_BADGE }
+end
+
+function ui.hideCornerBadges()
+  for _, canvas in ipairs(cornerCanvases) do canvas:delete() end
+  cornerCanvases = {}
+  cornerSignature = nil
+end
+
+--- Small number badges that stay on each cluster window while the reading
+--- grid is in view; the focused window's badge takes the accent. Redraws only
+--- when something changed, since it is called on a timer.
+--- entries: { index, frame, area, focused }
+function ui.showCornerBadges(entries)
+  local parts = {}
+  for _, entry in ipairs(entries) do
+    local f = entry.frame
+    table.insert(parts, string.format("%d:%d,%d,%d,%d:%s", entry.index, f.x, f.y, f.w, f.h, tostring(entry.focused)))
+  end
+  local signature = table.concat(parts, "|")
+  if signature == cornerSignature then return end
+  ui.hideCornerBadges()
+  cornerSignature = signature
+
+  local colors = theme.overlay
+  for _, entry in ipairs(entries) do
+    local box = { x = 0, y = 0, w = CORNER_BADGE, h = CORNER_BADGE }
+    local height = theme.textSize("0", theme.font.rounded, 14).h
+    local canvas = hs.canvas.new(innerCorner(entry.frame, entry.area))
+    canvas:level(hs.canvas.windowLevels.overlay)
+    canvas:appendElements(
+      {
+        type = "rectangle",
+        action = "fill",
+        fillColor = entry.focused and colors.accent or colors.fill,
+        roundedRectRadii = rounded(8),
+        frame = box,
+      },
+      {
+        type = "rectangle",
+        action = "stroke",
+        strokeColor = entry.focused and colors.hairline or colors.ring,
+        strokeWidth = 1,
+        roundedRectRadii = rounded(7.5),
+        frame = inset(box, 0.5),
+      },
+      label(
+        tostring(entry.index),
+        theme.font.rounded,
+        14,
+        entry.focused and colors.onAccent or colors.text,
+        { x = 0, y = (CORNER_BADGE - height) / 2, w = CORNER_BADGE, h = height },
+        "center"
+      )
+    )
+    canvas:show()
+    table.insert(cornerCanvases, canvas)
+  end
+end
+
 function ui.hideOverlays()
   if countdownTimer then countdownTimer:stop() end
   countdownTimer = nil
