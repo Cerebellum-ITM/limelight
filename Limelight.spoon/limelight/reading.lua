@@ -389,6 +389,7 @@ function reading.enter()
 end
 
 function reading.toggleNavigation()
+  stopBadges()
   if navigation then return stopNavigation(true) end
   local cluster = reading.targetCluster()
   if not cluster then return ui.toast("No cluster on this screen") end
@@ -398,6 +399,7 @@ end
 --- Shows the cluster's window numbers and waits for one; the window search
 --- then picks the window that takes that slot, in the same grid cell.
 function reading.replaceWindow()
+  stopBadges()
   if replacing then return stopReplacing() end
   stopNavigation(true)
   local cluster = reading.targetCluster()
@@ -429,6 +431,7 @@ function reading.leave()
 end
 
 function reading.toggleWindow(index)
+  stopBadges()
   stopNavigation(true)
   local cluster = reading.targetCluster()
   local slot = cluster and cluster.slots[index]
@@ -441,6 +444,7 @@ end
 -- Steps through three states: windows back in place and on top, then the
 -- clusters behind everything else, then on top again.
 function reading.returnAll()
+  stopBadges()
   stopNavigation(true)
   local anyEnlarged = next(enlarged) ~= nil
   if not anyEnlarged and not isBehind then
@@ -463,6 +467,7 @@ function reading.returnAll()
 end
 
 function reading.pickCompanion()
+  stopBadges()
   stopNavigation(true)
   local cluster = reading.targetCluster()
   local reader = cluster and enlarged[cluster.screenID]
@@ -517,6 +522,7 @@ function reading.cycleFocus()
 end
 
 function reading.editLayouts()
+  stopBadges()
   if radial.isOpen() then return radial.close() end
   stopNavigation(true)
   local cluster = reading.targetCluster()
