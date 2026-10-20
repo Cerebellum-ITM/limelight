@@ -627,8 +627,27 @@ local function innerCorner(frame, area)
   return { x = x, y = y, w = CORNER_BADGE, h = CORNER_BADGE }
 end
 
-function ui.hideCornerBadges()
-  for _, canvas in ipairs(cornerCanvases) do canvas:delete() end
+local BADGE_FADE_SECONDS = 0.35
+
+local fadingBadges = {}
+local fadeTimer
+
+-- `fade` lets them dissolve when their time is up; any other caller wants
+-- them gone at once.
+function ui.hideCornerBadges(fade)
+  if fadeTimer then fadeTimer:stop() end
+  for _, canvas in ipairs(fadingBadges) do canvas:delete() end
+  fadingBadges = {}
+  if fade then
+    for _, canvas in ipairs(cornerCanvases) do canvas:hide(BADGE_FADE_SECONDS) end
+    fadingBadges = cornerCanvases
+    fadeTimer = hs.timer.doAfter(BADGE_FADE_SECONDS + 0.05, function()
+      for _, canvas in ipairs(fadingBadges) do canvas:delete() end
+      fadingBadges = {}
+    end)
+  else
+    for _, canvas in ipairs(cornerCanvases) do canvas:delete() end
+  end
   cornerCanvases = {}
   cornerSignature = nil
 end

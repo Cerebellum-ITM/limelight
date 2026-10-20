@@ -323,7 +323,10 @@ local function flashBadges()
   if config.badge_seconds <= 0 then return end
   stopBadges()
   ui.showCornerBadges(badgeEntries())
-  badgeTimer = hs.timer.doAfter(config.badge_seconds, stopBadges)
+  badgeTimer = hs.timer.doAfter(config.badge_seconds, function()
+    badgeTimer = nil
+    ui.hideCornerBadges(true)
+  end)
 end
 
 function reading.setup(userConfig)

@@ -80,7 +80,7 @@ settings.defaults = {
 
   -- Seconds the small number badges stay on the cluster windows after
   -- entering reading mode or returning to the grid; 0 turns them off.
-  badge_seconds = 3,
+  badge_seconds = 1.5,
 
   -- Which cluster Hyper+N acts on: "focus" (screen of the focused window) or
   -- "mouse" (screen under the pointer).
