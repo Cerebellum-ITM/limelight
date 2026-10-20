@@ -46,6 +46,8 @@ The name: a theater spotlight on the one window that has the stage right now.
 - On every mode switch, a **toast** shows the new mode.
   **[open]** top or bottom of the screen; which monitor (focused one, or all).
 - The **menu bar** always shows the current mode.
+- Notices can sit at the top, center or bottom, at a chosen distance from
+  the edge (menu bar item → Notices).
 
 ## 3. Layout mode
 

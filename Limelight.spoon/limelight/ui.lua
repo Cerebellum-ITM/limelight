@@ -12,8 +12,13 @@ local FLASH_FADE_OUT = 0.3
 local TOAST_MARGIN = 40
 local TOAST_FADE_IN = 0.12
 local TOAST_FADE_OUT = 0.18
-local MENU_BAR_GAP = 10
-local DOCK_GAP = 80
+-- Toast placement chosen in the menu bar outlives reloads and wins over the
+-- config; the offset is the distance from that edge, in points.
+local TOAST_POSITION_KEY = "limelight.toast.position"
+local TOAST_OFFSET_KEY = "limelight.toast.offset"
+local DEFAULT_OFFSETS = { top = 10, bottom = 80 }
+local POSITIONS = { { "top", "Top" }, { "center", "Center" }, { "bottom", "Bottom" } }
+local OFFSETS = { { 10, "Close to the edge" }, { 60, "A bit further" }, { 140, "Far from the edge" } }
 
 local toastConfig
 local navigationConfig
@@ -186,13 +191,22 @@ local function glyph(kind, x, y, palette)
   }
 end
 
+local function toastPosition()
+  return hs.settings.get(TOAST_POSITION_KEY) or toastConfig.position
+end
+
+local function toastOffset()
+  return hs.settings.get(TOAST_OFFSET_KEY) or toastConfig.offset or DEFAULT_OFFSETS[toastPosition()] or 0
+end
+
 local function toastOrigin(size)
   local area = hs.screen.mainScreen():frame()
+  local position = toastPosition()
   local y = area.y + (area.h - size.h) / 2
-  if toastConfig.position == "top" then
-    y = area.y + MENU_BAR_GAP
-  elseif toastConfig.position == "bottom" then
-    y = area.y + area.h - DOCK_GAP - size.h
+  if position == "top" then
+    y = area.y + toastOffset()
+  elseif position == "bottom" then
+    y = area.y + area.h - toastOffset() - size.h
   end
   return { x = area.x + (area.w - size.w) / 2, y = y }
 end
@@ -249,6 +263,36 @@ end
 
 local APPEARANCES = { { "dark", "Dark" }, { "light", "Light" }, { "system", "Match macOS" } }
 
+local function noticesMenu()
+  local items = {}
+  for _, entry in ipairs(POSITIONS) do
+    local position, title = entry[1], entry[2]
+    table.insert(items, {
+      title = title,
+      checked = toastPosition() == position,
+      fn = function()
+        hs.settings.set(TOAST_POSITION_KEY, position)
+        hs.settings.clear(TOAST_OFFSET_KEY)
+        ui.toast("Notices show here")
+      end,
+    })
+  end
+  table.insert(items, { title = "-" })
+  for _, entry in ipairs(OFFSETS) do
+    local offset, title = entry[1], entry[2]
+    table.insert(items, {
+      title = title,
+      checked = toastPosition() ~= "center" and toastOffset() == offset,
+      disabled = toastPosition() == "center",
+      fn = function()
+        hs.settings.set(TOAST_OFFSET_KEY, offset)
+        ui.toast("Notices show here")
+      end,
+    })
+  end
+  return items
+end
+
 local function appearanceMenu()
   local items = {}
   for _, entry in ipairs(APPEARANCES) do
@@ -280,6 +324,7 @@ function ui.setup(config, configDir, onSelectMode)
       { title = "Reading mode", checked = currentMode == "reading", fn = function() onSelectMode("reading") end },
       { title = "-" },
       { title = "Appearance", menu = appearanceMenu() },
+      { title = "Notices", menu = noticesMenu() },
       { title = "Open config folder", fn = function() hs.execute(string.format("open %q", configDir)) end },
       { title = "Reload", fn = hs.reload },
     }
