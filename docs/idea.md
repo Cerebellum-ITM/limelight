@@ -277,7 +277,7 @@ delayed every switch and the fade made the change more noticeable, not less.
 
 On entering reading mode and on returning to the grid with `Hyper+0`, each
 cluster window shows a small number badge for a few seconds
-(`badge_seconds`, 3 by default) at its corner nearest the middle of the
+(`badge_seconds`, 1.5 by default, then they fade out) at its corner nearest the middle of the
 screen, so in a 2x2 grid the numbers gather where the windows meet. The
 focused window's badge takes the accent. Any other reading action (enlarging,
 sending the cluster behind, navigation, replace, the search or the radial)

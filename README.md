@@ -65,7 +65,7 @@ Reading mode:
 | `Hyper+L` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
 
 On entering reading mode, and on returning to the grid with `Hyper+0`, each
-cluster window shows its number for a few seconds in a small badge at the
+cluster window shows its number for a moment (then it fades out) in a small badge at the
 corner nearest the middle of the screen (the focused one in the accent color).
 `badge_seconds` in the config sets how long; 0 turns them off.
 
