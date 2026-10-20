@@ -34,6 +34,7 @@ which one; a toast appears on every switch.
 |---|---|
 | `Hyper+W` | Switch mode (entering reading mode restores every cluster) |
 | `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
+| `Hyper+pad+` | Move the focused window to the next monitor (both modes) |
 | `Hyper+S` | Save the arrangement by hand (only with `cluster_layout = "saved"`) |
 
 Layout mode, focused window only (`Move` = Hyper by default; the same numbers
@@ -59,7 +60,7 @@ Reading mode:
 | `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
 | `Hyper+Space` | While a window is enlarged: search any window (type to filter, arrows to move, a preview shows the highlighted one) and add it as a companion; pick it again to remove it |
 | `Hyper+Tab` | Move focus between the enlarged window and its companions on screen |
-| `Hyper+L` / `Hyper+pad+` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
+| `Hyper+L` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
 
 Right after entering reading mode, plain keys are captured for a few seconds:
 `Q`/`W` or arrows move a highlight that previews the window at 60%, `1..9`
