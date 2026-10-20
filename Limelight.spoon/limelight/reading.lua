@@ -439,10 +439,20 @@ function reading.pickCompanion()
 end
 
 -- The enlarged window plus the companions currently shown beside it.
-local function stageWindows()
+-- The windows Hyper+Tab moves through: the enlarged window and the companions
+-- on screen with it, or every cluster window (in number order) when nothing is
+-- enlarged.
+local function focusRing()
   local cluster = reading.targetCluster()
-  local slot = cluster and enlarged[cluster.screenID]
-  if not slot then return {} end
+  if not cluster then return {} end
+  local slot = enlarged[cluster.screenID]
+  if not slot then
+    local ring = {}
+    for _, member in ipairs(cluster.slots) do
+      if member.window then table.insert(ring, member.window) end
+    end
+    return ring
+  end
   local ring = { slot.window }
   for _, window in ipairs(liveCompanions(slot)) do
     if homes[window:id()] then table.insert(ring, window) end
@@ -451,8 +461,8 @@ local function stageWindows()
 end
 
 function reading.cycleFocus()
-  local ring = stageWindows()
-  if #ring < 2 then return ui.toast("No companions on screen") end
+  local ring = focusRing()
+  if #ring < 2 then return ui.toast("Nothing else to focus") end
   local focused = hs.window.focusedWindow()
   local nextIndex = 1
   for index, window in ipairs(ring) do

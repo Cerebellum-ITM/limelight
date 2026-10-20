@@ -28,7 +28,8 @@ settings.defaults = {
     navigate = "hyper+n",
     -- reading mode: pick a window number, then the window that replaces it
     replace = "hyper+r",
-    -- moves focus between the enlarged window and its companions on screen
+    -- moves focus between the enlarged window and its companions on screen,
+    -- or between the cluster windows when nothing is enlarged
     focus_next = "hyper+tab",
     -- not "hyper+pad.": cmd+alt+ctrl+shift+period is the macOS sysdiagnose
     -- shortcut

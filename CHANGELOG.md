@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `Hyper+Tab` with nothing enlarged moves focus through the cluster windows.
 - `Hyper+R` in reading mode replaces a cluster window: press its number, then
   pick the window that takes its place in the grid.
 - Closing a cluster window while its app keeps running removes its slot,
