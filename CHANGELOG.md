@@ -8,9 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- Switching or returning windows in reading mode no longer shows the resize:
-  the new window grows on top while the old one shrinks behind it, and a
-  still picture of the screen fades out over the change (`transition`).
+- Switching windows in reading mode enlarges the new window on top first, so
+  the previous one shrinks behind it out of sight.
 - The current mode survives a Hammerspoon restart or a reboot; coming back in
   reading mode does not move any window.
 - The menu bar item's Notices menu moves notices to the top, center or bottom

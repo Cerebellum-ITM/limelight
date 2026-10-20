@@ -110,37 +110,6 @@ local function enlarge(cluster, slot)
   end
 end
 
-local function visibleWindows(cluster)
-  local slot = enlarged[cluster.screenID]
-  local list = {}
-  if not slot then
-    for _, member in ipairs(cluster.slots) do
-      if member.window then table.insert(list, member.window) end
-    end
-    return list
-  end
-  table.insert(list, slot.window)
-  for _, home in pairs(homes) do
-    if home.owner == slot then table.insert(list, home.window) end
-  end
-  return list
-end
-
--- Apps redraw while they are resized, which reads as a jolt (a PDF re-fitting
--- its zoom). A still picture of what is on screen covers the change and then
--- fades out over the windows already in their new frames.
-local function withCover(cluster, change)
-  if config.transition ~= "fade" then return change() end
-  local parts = {}
-  for _, window in ipairs(visibleWindows(cluster)) do
-    local image = window:snapshot()
-    if image then table.insert(parts, { image = image, frame = window:frame() }) end
-  end
-  local cover = #parts > 0 and ui.cover(clusters.screenOf(cluster), parts)
-  change()
-  if cover then ui.uncover(cover) end
-end
-
 local function advance(cluster)
   local slot = enlarged[cluster.screenID]
   local cycle = cycleOf(slot)
@@ -466,9 +435,7 @@ function reading.toggleWindow(index)
   if not slot then return ui.toast("No window " .. index) end
   if not slot.window then return ui.toast("Window " .. index .. " is not open") end
   isBehind = false
-  withCover(cluster, function()
-    if enlarged[cluster.screenID] == slot then advance(cluster) else enlarge(cluster, slot) end
-  end)
+  if enlarged[cluster.screenID] == slot then advance(cluster) else enlarge(cluster, slot) end
 end
 
 -- Steps through three states: windows back in place and on top, then the
@@ -489,10 +456,8 @@ function reading.returnAll()
   -- companions were focused last, so without restore() they would stay on
   -- top of the cluster after going back to their own frames
   for _, cluster in ipairs(clusters.active()) do
-    withCover(cluster, function()
-      returnEnlarged(cluster)
-      restore(cluster)
-    end)
+    returnEnlarged(cluster)
+    restore(cluster)
   end
   flashBadges()
 end
