@@ -188,7 +188,10 @@ function reading.enter()
   local function finish()
     dismissSplit(false)
     enlarged = {}
-    for _, cluster in ipairs(clusters.active()) do restore(cluster) end
+    for _, cluster in ipairs(clusters.active()) do
+      clusters.arrange(cluster)
+      restore(cluster)
+    end
     startNavigation(reading.targetCluster())
   end
   local unresolved = recovery.resolve()
@@ -238,6 +241,14 @@ function reading.isDisplaced(slot)
   end
   if navigation and navigation.index and navigation.cluster.slots[navigation.index] == slot then return true end
   return split ~= nil and slot.window ~= nil and split.docked:id() == slot.window:id()
+end
+
+-- Puts the cluster's windows back after its membership changed, leaving
+-- the enlarged or docked one where it is.
+function reading.refresh(cluster)
+  for _, slot in ipairs(cluster.slots) do
+    if not reading.isDisplaced(slot) then place(slot) end
+  end
 end
 
 function reading.forget(slot)

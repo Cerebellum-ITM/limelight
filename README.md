@@ -34,7 +34,7 @@ which one; a toast appears on every switch.
 |---|---|
 | `Hyper+W` | Switch mode (entering reading mode restores every cluster) |
 | `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
-| `Hyper+S` | Save the cluster's current layout |
+| `Hyper+S` | Save the arrangement by hand (only with `cluster_layout = "saved"`) |
 
 Layout mode, focused window only (`Move` = Hyper by default; the same numbers
 select windows in reading mode):
@@ -45,6 +45,10 @@ select windows in reading mode):
 | `Move+4` / `Move+6` | Left / right; repeat cycles 1/2, 1/3, 2/3 |
 | `Move+8` / `Move+2` | Top / bottom; same cycling |
 | `Move+7` `9` `1` `3` | Quarters |
+
+Cluster windows live in a grid sized to how many there are (2 → halves,
+3 → columns, 4 → 2×2, up to 3×3), numbered in the order they were bound.
+Binding or unbinding reflows the grid.
 
 Reading mode:
 

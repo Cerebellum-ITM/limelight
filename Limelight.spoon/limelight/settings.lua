@@ -54,6 +54,11 @@ settings.defaults = {
     },
   },
 
+  -- Where cluster windows live in reading mode: "grid" fills the screen with
+  -- a grid sized to the number of windows, numbered in binding order;
+  -- "saved" keeps the frames stored with Hyper+S, numbered by position.
+  cluster_layout = "grid",
+
   -- Which cluster Hyper+N acts on: "focus" (screen of the focused window) or
   -- "mouse" (screen under the pointer).
   cluster_target = "focus",

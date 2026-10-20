@@ -47,18 +47,20 @@ end
 local function toggleBind()
   local window = hs.window.focusedWindow()
   if not window then return end
-  local bound, slot, index = clusters.toggleBind(window)
+  local bound, slot, index, cluster = clusters.toggleBind(window)
   if bound then
     ui.toast("Bound as window " .. index)
   else
     reading.forget(slot)
     ui.toast("Unbound")
   end
+  if mode == "reading" then reading.refresh(cluster) end
 end
 
 local function save()
   local cluster = reading.targetCluster()
   if not cluster then return ui.toast("No cluster on this screen") end
+  if config.cluster_layout == "grid" then return ui.toast("Grid layout: nothing to save") end
   clusters.save(cluster, reading.isDisplaced)
   ui.toast("Cluster saved")
 end
@@ -70,7 +72,7 @@ function obj:start()
   config = settings.merge(settings.defaults, overrides)
 
   hs.window.animationDuration = 0
-  clusters.load(CONFIG_DIR .. "clusters.json")
+  clusters.load(CONFIG_DIR .. "clusters.json", config.cluster_layout)
   recovery.resolve()
   ui.setup(config, CONFIG_DIR, setMode)
   reading.setup(config)

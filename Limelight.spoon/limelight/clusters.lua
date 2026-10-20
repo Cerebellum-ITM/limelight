@@ -5,6 +5,7 @@ local clusters = {}
 local COLUMN_BUCKET = 40
 
 local storePath
+local layoutMode
 local byScreen = {}
 
 local function rect(frame)
@@ -26,16 +27,41 @@ function clusters.sortByPosition(list, frameOf)
   end)
 end
 
-local function sortSlots(cluster)
-  clusters.sortByPosition(cluster.slots, function(slot) return slot.frame end)
+-- Columns before rows, since monitors are wider than tall: 2 -> 2x1,
+-- 3 -> 3x1, 4 -> 2x2, 5-6 -> 3x2, 7-9 -> 3x3.
+local function gridShape(count)
+  local columns = count <= 3 and count or math.ceil(math.sqrt(count))
+  return columns, math.ceil(count / columns)
 end
 
-function clusters.load(path)
+function clusters.arrange(cluster)
+  local screen = clusters.screenOf(cluster)
+  if layoutMode ~= "grid" or not screen or #cluster.slots == 0 then return end
+  local area = screen:frame()
+  local columns, rows = gridShape(#cluster.slots)
+  local width, height = area.w / columns, area.h / rows
+  for index, slot in ipairs(cluster.slots) do
+    local column, row = (index - 1) % columns, math.floor((index - 1) / columns)
+    slot.frame = { x = area.x + column * width, y = area.y + row * height, w = width, h = height }
+  end
+end
+
+local function reflow(cluster)
+  if layoutMode == "grid" then
+    clusters.arrange(cluster)
+  else
+    clusters.sortByPosition(cluster.slots, function(slot) return slot.frame end)
+  end
+end
+
+function clusters.load(path, mode)
   storePath = path
+  layoutMode = mode
   byScreen = hs.fs.attributes(path) and hs.json.read(path) or {}
   for screenID, cluster in pairs(byScreen) do
     cluster.screenID = screenID
     cluster.slots = cluster.slots or {}
+    clusters.arrange(cluster)
   end
 end
 
@@ -112,16 +138,17 @@ function clusters.removeSlot(cluster, slot)
       break
     end
   end
-  if #cluster.slots == 0 then byScreen[cluster.screenID] = nil end
+  if #cluster.slots == 0 then byScreen[cluster.screenID] = nil else reflow(cluster) end
   clusters.persist()
 end
 
--- Returns whether the window ended up bound, its slot, and its number.
+-- Returns whether the window ended up bound, its slot, its number and its
+-- cluster.
 function clusters.toggleBind(window)
   local cluster, slot = clusters.slotOf(window)
   if slot then
     clusters.removeSlot(cluster, slot)
-    return false, slot
+    return false, slot, nil, cluster
   end
 
   local screenID = window:screen():getUUID()
@@ -130,11 +157,11 @@ function clusters.toggleBind(window)
   slot = { frame = rect(window:frame()), bundleID = clusters.bundleOf(window) }
   clusters.assign(slot, window)
   table.insert(cluster.slots, slot)
-  sortSlots(cluster)
+  reflow(cluster)
   clusters.persist()
 
   for index, candidate in ipairs(cluster.slots) do
-    if candidate == slot then return true, slot, index end
+    if candidate == slot then return true, slot, index, cluster end
   end
 end
 
@@ -145,7 +172,7 @@ function clusters.save(cluster, isDisplaced)
       slot.title = slot.window:title()
     end
   end
-  sortSlots(cluster)
+  reflow(cluster)
   clusters.persist()
 end
 

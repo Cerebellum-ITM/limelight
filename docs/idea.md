@@ -74,19 +74,25 @@ works from the numeric keypad.
 - A cluster lives on **one monitor**. Several clusters can exist, e.g.
   one per monitor.
 - **Bind / unbind**: a single `Hyper+key` toggles the focused window in or
-  out of the cluster of the monitor it is on. Binding records the window's
-  current frame as its home position.
+  out of the cluster of the monitor it is on.
 - Windows that are not bound (e.g. Safari) are **never touched** by
   reading mode.
-- **Saving** the layout is an explicit shortcut. Nothing is saved
-  implicitly.
 
-### Numbering
+### Layout and numbering
 
-**[experiment]** Windows are numbered **spatially** inside the cluster's
-saved layout: left-to-right, then top-to-bottom. The numbers follow the
-saved layout, not the windows' current positions, so they stay stable while
-reading mode moves things around.
+**[experiment]** By default a cluster's home layout is a **grid** sized to
+the number of windows and filling the monitor, columns before rows since
+monitors are wide: 1 → full, 2 → halves, 3 → three columns, 4 → 2×2,
+5–6 → 3×2, 7–9 → 3×3. Windows are numbered in **binding order** and take
+the cells left-to-right, top-to-bottom. Binding or unbinding reflows the
+grid (immediately when in reading mode).
+
+A **saved** layout is the alternative (`cluster_layout = "saved"`): binding
+records the window's current frame, `Hyper+S` stores the arrangement made
+by hand, and windows are numbered by position. Nothing is saved implicitly.
+
+**[open]** A shortcut to swap two windows' positions in the grid, so the
+order can change without unbinding.
 
 ### Window identity and recovery
 
@@ -210,7 +216,7 @@ While a window is enlarged in reading mode:
 | `Hyper+1..9` | Reading mode: enlarge / return window N |
 | `Hyper+0` / `Hyper+Esc` | Reading mode: return all |
 | `Hyper+B` | Bind / unbind focused window |
-| `Hyper+S` | Save cluster layout |
+| `Hyper+S` | Save cluster layout (saved layout only) |
 | `Hyper+Space` | Window search → temporary split (only while a window is enlarged) |
 | `Hyper+P` | Preset chooser (save / apply) |
 | `Move+…` | Layout positions (§3) |
@@ -257,7 +263,8 @@ a few days and see which decisions survive.
 - Configurable keybindings from a config file.
 - Two modes with toast + menu bar indicator.
 - Layout mode: focused-window positions with cycling.
-- One cluster per monitor; bind/unbind; explicit save; spatial numbering.
+- One cluster per monitor; bind/unbind; grid layout by default, saved
+  layout as an option.
 - Reading mode: restore on entry, number overlays, enlarge/return/switch,
   return all, navigation state.
 - Recovery after relaunch: auto-match by app count, quick reassign.
