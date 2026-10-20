@@ -7,8 +7,69 @@ Bind a set of windows into a cluster, press `Hyper+N` to put window N in the
 limelight over the whole screen, and press it again to send it back to its
 place.
 
-Status: design stage. See [docs/idea.md](docs/idea.md) for the design and the
-prototype scope.
+Status: prototype on [Hammerspoon](https://www.hammerspoon.org). See
+[docs/idea.md](docs/idea.md) for the design and what the prototype is meant to
+answer.
+
+## Install
+
+Requires Hammerspoon (with Accessibility permission) and a Hyper key
+(`cmd+alt+ctrl+shift`, e.g. from Karabiner-Elements or Hyperkey).
+
+```bash
+brew install --cask hammerspoon
+./scripts/install.sh
+```
+
+The script links `Limelight.spoon` into `~/.hammerspoon/Spoons`, loads it from
+`~/.hammerspoon/init.lua`, and creates `~/.config/limelight/config.lua`.
+Clusters are stored in `~/.config/limelight/clusters.json`.
+
+## Keys
+
+The app is always in one mode: **layout** or **reading**. The menu bar shows
+which one; a toast appears on every switch.
+
+| Key | Action |
+|---|---|
+| `Hyper+W` | Switch mode (entering reading mode restores every cluster) |
+| `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
+| `Hyper+S` | Save the arrangement by hand (only with `cluster_layout = "saved"`) |
+
+Layout mode, focused window only (`Move` = Hyper by default; the same numbers
+select windows in reading mode):
+
+| Key | Position |
+|---|---|
+| `Move+5` | Full screen |
+| `Move+4` / `Move+6` | Left / right; repeat cycles 1/2, 1/3, 2/3 |
+| `Move+8` / `Move+2` | Top / bottom; same cycling |
+| `Move+7` `9` `1` `3` | Quarters |
+
+Cluster windows live in a grid sized to how many there are (2 → halves,
+3 → columns, 4 → 2×2, up to 3×3), numbered in the order they were bound.
+Binding or unbinding reflows the grid.
+
+Reading mode:
+
+| Key | Action |
+|---|---|
+| `Hyper+1..9` | Enlarge window N |
+| `Hyper+0` | Return everything to its place |
+| `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
+| `Hyper+Space` | While a window is enlarged: search any window (type to filter, arrows to move, a preview shows the highlighted one) and add it as a companion; pick it again to remove it |
+| `Hyper+Tab` | Move focus between the enlarged window and its companions on screen |
+| `Hyper+L` / `Hyper+pad+` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
+
+Right after entering reading mode, plain keys are captured for a few seconds:
+`Q`/`W` or arrows move a highlight that previews the window at 60%, `1..9`
+jump to a window, `Enter` (or a click) enlarges it, `Esc` cancels.
+
+Every number key also works from the numeric keypad (`pad1`..`pad9`, `pad0`,
+`padenter`), so a laptop and an external keyboard behave the same.
+
+Every key and setting can be changed in `~/.config/limelight/config.lua`; the
+defaults are in [settings.lua](Limelight.spoon/limelight/settings.lua).
 
 ## License
 

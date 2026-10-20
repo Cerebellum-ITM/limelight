@@ -1,0 +1,107 @@
+local obj = {
+  name = "Limelight",
+  version = "0.1.0",
+  author = "Pascual Chávez",
+  license = "MIT - https://opensource.org/licenses/MIT",
+}
+
+package.path = hs.spoons.scriptPath() .. "?.lua;" .. package.path
+
+local clusters = require("limelight.clusters")
+local layout = require("limelight.layout")
+local reading = require("limelight.reading")
+local recovery = require("limelight.recovery")
+local settings = require("limelight.settings")
+local ui = require("limelight.ui")
+
+local CONFIG_DIR = os.getenv("HOME") .. "/.config/limelight/"
+
+local config
+local mode
+local globalKeys = {}
+local modeKeys = { layout = {}, reading = {} }
+
+local function hotkeys(list, value, fn)
+  settings.eachKey(value, config.modifiers, function(mods, key)
+    table.insert(list, hs.hotkey.new(mods, key, fn))
+  end)
+end
+
+local function setEnabled(list, enabled)
+  for _, hotkey in ipairs(list) do
+    if enabled then hotkey:enable() else hotkey:disable() end
+  end
+end
+
+local function setMode(next)
+  if next == mode then return end
+  if mode then setEnabled(modeKeys[mode], false) end
+  if mode == "reading" then reading.leave() end
+  mode = next
+  setEnabled(modeKeys[mode], true)
+  ui.setMode(mode)
+  ui.toast(mode == "reading" and "Reading mode" or "Layout mode")
+  if mode == "reading" then reading.enter() end
+end
+
+local function toggleBind()
+  local window = hs.window.focusedWindow()
+  if not window then return end
+  local bound, slot, index, cluster = clusters.toggleBind(window)
+  if bound then
+    ui.toast("Bound as window " .. index)
+  else
+    reading.forget(slot)
+    ui.toast("Unbound")
+  end
+  if mode == "reading" then reading.refresh(cluster) end
+end
+
+local function save()
+  local cluster = reading.targetCluster()
+  if not cluster then return ui.toast("No cluster on this screen") end
+  if config.cluster_layout == "grid" then return ui.toast("Grid layout: nothing to save") end
+  clusters.save(cluster, reading.isDisplaced)
+  ui.toast("Cluster saved")
+end
+
+function obj:start()
+  hs.fs.mkdir(CONFIG_DIR)
+  local configPath = CONFIG_DIR .. "config.lua"
+  local overrides = hs.fs.attributes(configPath) and dofile(configPath) or {}
+  config = settings.merge(settings.defaults, overrides)
+
+  hs.window.animationDuration = 0
+  clusters.load(CONFIG_DIR .. "clusters.json", config.cluster_layout)
+  recovery.resolve()
+  ui.setup(config, CONFIG_DIR, setMode)
+  reading.setup(config)
+
+  hotkeys(globalKeys, config.keys.toggle_mode, function()
+    setMode(mode == "layout" and "reading" or "layout")
+  end)
+  hotkeys(globalKeys, config.keys.bind, toggleBind)
+  hotkeys(globalKeys, config.keys.save, save)
+  hotkeys(globalKeys, config.keys.focus_next, reading.cycleFocus)
+
+  for _, position in pairs(config.layout.positions) do
+    hotkeys(modeKeys.layout, position.keys, function()
+      layout.apply(position.frames, config.layout.tolerance)
+    end)
+  end
+
+  for index = 1, 9 do
+    hotkeys(modeKeys.reading, settings.numbered(config.keys.window, index), function()
+      reading.toggleWindow(index)
+    end)
+  end
+  hotkeys(modeKeys.reading, config.keys.return_all, reading.returnAll)
+  hotkeys(modeKeys.reading, config.keys.companion, reading.pickCompanion)
+  hotkeys(modeKeys.reading, config.keys.layouts, reading.editLayouts)
+
+  setEnabled(globalKeys, true)
+  setMode("layout")
+  return self
+end
+
+return obj

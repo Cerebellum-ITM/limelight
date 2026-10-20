@@ -52,9 +52,12 @@ The name: a theater spotlight on the one window that has the stage right now.
 Moves or cycles **only the focused window** through preset positions.
 It never touches other windows.
 
-Layout shortcuts use their own modifier, **`Move`**, not Hyper, so Hyper
-stays reserved for window numbers and mode switching (see §8).
-**[open]** which physical modifier `Move` is (e.g. `Ctrl+Opt`).
+Layout shortcuts use the **`Move`** modifier, which defaults to **Hyper**.
+Layout keys are only active in layout mode and window keys only in reading
+mode, so `Hyper+4` moves the focused window in one and enlarges window 4 in
+the other. `Move` can be remapped (e.g. to `Ctrl+Opt`) for anyone who wants
+each combination to mean one thing regardless of mode. Every number also
+works from the numeric keypad.
 
 **[experiment]** Proposed positions:
 
@@ -71,19 +74,25 @@ stays reserved for window numbers and mode switching (see §8).
 - A cluster lives on **one monitor**. Several clusters can exist, e.g.
   one per monitor.
 - **Bind / unbind**: a single `Hyper+key` toggles the focused window in or
-  out of the cluster of the monitor it is on. Binding records the window's
-  current frame as its home position.
+  out of the cluster of the monitor it is on.
 - Windows that are not bound (e.g. Safari) are **never touched** by
   reading mode.
-- **Saving** the layout is an explicit shortcut. Nothing is saved
-  implicitly.
 
-### Numbering
+### Layout and numbering
 
-**[experiment]** Windows are numbered **spatially** inside the cluster's
-saved layout: left-to-right, then top-to-bottom. The numbers follow the
-saved layout, not the windows' current positions, so they stay stable while
-reading mode moves things around.
+**[experiment]** By default a cluster's home layout is a **grid** sized to
+the number of windows and filling the monitor, columns before rows since
+monitors are wide: 1 → full, 2 → halves, 3 → three columns, 4 → 2×2,
+5–6 → 3×2, 7–9 → 3×3. Windows are numbered in **binding order** and take
+the cells left-to-right, top-to-bottom. Binding or unbinding reflows the
+grid (immediately when in reading mode).
+
+A **saved** layout is the alternative (`cluster_layout = "saved"`): binding
+records the window's current frame, `Hyper+S` stores the arrangement made
+by hand, and windows are numbered by position. Nothing is saved implicitly.
+
+**[open]** A shortcut to swap two windows' positions in the grid, so the
+order can change without unbinding.
 
 ### Window identity and recovery
 
@@ -132,9 +141,9 @@ detected) or only when the user re-enters reading mode / triggers it.
 | Key | Action |
 |---|---|
 | `Hyper+N` | Enlarge window N over the reading zone (on top, covers the others; **no reflow** of the rest). |
-| `Hyper+N` again | Return window N to its place. |
+| `Hyper+N` again | Next layout in window N's cycle (§6); with a single layout, return it to its place. |
 | `Hyper+M` (another number) | Return the current one, enlarge M. |
-| `Hyper+0` / `Hyper+Esc` | Return everything to its place. |
+| `Hyper+0` | Return everything to its place. |
 
 `Hyper+5` is deliberately **not** "full screen" here, because the numbers
 are window indices in this mode.
@@ -158,25 +167,43 @@ are window indices in this mode.
 The enlarged window **stays enlarged**. Switching modes does not restore
 anything; re-entering reading mode does.
 
-## 6. Temporary split (window search)
+## 6. Companions and the layout cycle
 
-While a window is enlarged in reading mode:
+While a window is enlarged in reading mode it can bring **companions**:
+other windows (any app, any monitor, bound or not) shown beside it.
 
-1. `Hyper+Space` opens a **window search** with previews (thumbnails)
-   covering **any app on any monitor**, bound or not.
-2. The chosen window **docks beside** the reading window (the reading zone
-   is split, e.g. 50/50).
-3. When dismissed, the docked window **returns to its original frame and
-   monitor**, and the reading window takes the whole zone again.
+1. `Hyper+Space` opens a **window search**: typing filters by app name and
+   window title (`gh` narrows to Ghostty terminals), arrows or `Cmd+1..9`
+   move through the results, and a snapshot of the highlighted window shows
+   below the list so similar windows can be told apart. Picking a window
+   makes it a companion and shows it with the first companion layout of the
+   cycle; picking an existing companion removes it.
+2. **Pressing `Hyper+N` again on the enlarged window cycles its layouts**,
+   wrapping around: e.g. full screen → 3/4 + companion in the bottom 1/4 →
+   1/2 + 1/2 → full screen. Layouts that need a companion are skipped while
+   the window has none; with a single layout left, the key toggles the
+   window back to its place.
+3. Companions are **remembered** while their window stays open: after
+   `Hyper+0`, enlarging the window again starts at full screen, and the next
+   press brings the companion back.
+4. `Hyper+Tab` moves focus between the enlarged window and the companions
+   on screen with it (e.g. from the document to the terminal below), with a
+   short outline on the window that gets focus.
+5. Leaving the stage (`Hyper+0`, another `Hyper+M`, a full-screen layout)
+   sends companions **back to their own frame and monitor**, and the cluster
+   is raised above them again.
+6. **Each window has its own cycle**, picked in a **layouts radial**
+   (`Hyper+L` or `Hyper+pad+`): the catalog sits on a circle;
+   arrows or `Q`/`W` move a cursor, `Space` toggles the layout under it, a
+   number or a click toggles that layout directly, and `Enter`, `Esc` or a
+   few idle seconds close it. Catalog:
+   full, 3/4 + 1/4 below, 3/4 + 1/4 right, 1/2 + 1/2, 2/3 + 1/3. Several
+   companions share the side area, split along its longer edge.
 
 **[open]**
 
-- Split ratio and side (fixed 50/50 right, or cycle like layout mode).
-- Dismiss key (`Hyper+Space` again? `Hyper+Esc` dismisses only the split
-  first, a second press returns everything?).
-- Search UI: fuzzy filter by app name + window title; previews may be
-  expensive, so the prototype can start with text only.
-- Whether more than one docked window is allowed (proposal: no).
+- Whether the cycle should start at the last layout used instead of full.
+- The same picker reassigns windows after a relaunch (§4).
 
 ## 7. Presets
 
@@ -195,19 +222,22 @@ While a window is enlarged in reading mode:
 - **Every binding is configurable** (one config file mapping actions to
   keys). This is a requirement from the first prototype, not a later
   setting.
-- **Hyper is kept small**: window numbers plus a few mode/cluster keys.
-- **Layout positions use a separate modifier** (`Move`, see §3).
+- **Hyper by default for everything**: numbers mean positions in layout
+  mode and windows in reading mode; the mode decides (see §3).
+- **Number row and numeric keypad are interchangeable** everywhere.
 
 ### Direct shortcuts
 
 | Key | Action |
 |---|---|
 | `Hyper+W` | Toggle mode (layout ↔ reading). Entering reading mode restores the cluster. |
-| `Hyper+1..9` | Reading mode: enlarge / return window N |
-| `Hyper+0` / `Hyper+Esc` | Reading mode: return all |
+| `Hyper+1..9` | Reading mode: enlarge window N / cycle its layouts |
+| `Hyper+0` | Reading mode: return all |
 | `Hyper+B` | Bind / unbind focused window |
-| `Hyper+S` | Save cluster layout |
-| `Hyper+Space` | Window search → temporary split (only while a window is enlarged) |
+| `Hyper+S` | Save cluster layout (saved layout only) |
+| `Hyper+Space` | Window search → add or remove a companion (only while a window is enlarged) |
+| `Hyper+Tab` | Focus the next window on stage: the enlarged one and its companions on screen |
+| `Hyper+L` / `Hyper+pad+` | Layouts radial: pick the enlarged window's layout cycle |
 | `Hyper+P` | Preset chooser (save / apply) |
 | `Move+…` | Layout positions (§3) |
 
@@ -253,16 +283,17 @@ a few days and see which decisions survive.
 - Configurable keybindings from a config file.
 - Two modes with toast + menu bar indicator.
 - Layout mode: focused-window positions with cycling.
-- One cluster per monitor; bind/unbind; explicit save; spatial numbering.
+- One cluster per monitor; bind/unbind; grid layout by default, saved
+  layout as an option.
 - Reading mode: restore on entry, number overlays, enlarge/return/switch,
   return all, navigation state.
 - Recovery after relaunch: auto-match by app count, quick reassign.
-- Temporary split with a text-only window chooser (no thumbnails).
+- Companions with a per-window layout cycle, a window search that previews
+  the highlighted window, and a radial to pick the cycle.
 - In-memory or simple JSON persistence of clusters.
 
 **Out of scope (for now)**
 
-- Window previews in the search.
 - Presets (keep the data model ready for them).
 - Animations, settings UI, onboarding.
 
@@ -271,5 +302,5 @@ a few days and see which decisions survive.
 1. Is "always in a mode" better than a one-shot "zoom this" shortcut?
 2. Do number overlays carry their weight, or is spatial memory enough?
 3. Is discarding manual moves in reading mode freeing or annoying?
-4. Is the temporary split used often enough to justify a window search?
+4. Are companions and the layout cycle used often enough to justify them?
 5. Does one-cluster-per-monitor match how the windows are actually arranged?

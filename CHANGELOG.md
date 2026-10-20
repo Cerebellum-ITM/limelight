@@ -11,3 +11,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Design document describing modes, clusters, reading mode, temporary split,
   presets, the proposed keybinding map and the prototype scope.
 - MIT license and project README.
+- Hammerspoon prototype (`Limelight.spoon`): layout and reading modes with
+  toast and menu bar, layout positions with cycling, clusters per screen with
+  bind/save, recovery of windows after an app relaunch, enlarge and return,
+  navigation with preview, and a temporary split with a window chooser.
+- Install script and user config file with configurable keybindings.
+- Numeric keypad keys work everywhere the number row does: window numbers,
+  return all, navigation jump and confirm, and layout positions.
+- The window search (companions and reassign) filters by app and title and
+  shows a snapshot of the highlighted window, so similar windows can be told
+  apart.
+- Companions replace the temporary split: an enlarged window remembers the
+  windows added beside it, pressing its number again cycles its own list of
+  layouts, and a layouts radial (`Hyper+L`, `Hyper+pad+`)
+  picks which layouts are in that cycle.
+- The window search shows each window's title instead of its monitor, and
+  typing no longer matches monitor names.
+- `Hyper+pad.` no longer opens the layouts radial: it contains the macOS
+  sysdiagnose shortcut.
+- `Hyper+Tab` moves focus between the enlarged window and its companions on
+  screen, outlining the window that gets focus.
+- The layouts radial opens with `Hyper+L` instead of `Hyper+Tab`, can be
+  driven with the keyboard (arrows or `Q`/`W` move a cursor, `Space` toggles)
+  and closes by itself after a few idle seconds.
+- `Hyper+0` raises the cluster again, so a window that was shown beside the
+  enlarged one no longer stays on top of it.
+- Cluster windows are laid out in a grid sized to their number and
+  numbered in binding order; the hand-saved layout stays available with
+  `cluster_layout = "saved"`.
+- `Hyper+Esc` no longer returns all windows: it contains the macOS force
+  quit shortcut. `Hyper+0` remains.
+- Layout positions use Hyper by default instead of Ctrl+Opt; the mode decides
+  whether a number moves the focused window or selects a cluster window.
