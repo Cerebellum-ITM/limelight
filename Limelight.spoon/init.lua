@@ -35,14 +35,23 @@ local function setEnabled(list, enabled)
   end
 end
 
-local function setMode(next)
+local MODE_KEY = "limelight.mode"
+
+-- `resuming` is a restart picking up the remembered mode: no toast, and
+-- reading mode comes back without moving any window.
+local function setMode(next, resuming)
   if next == mode then return end
   if mode then setEnabled(modeKeys[mode], false) end
   if mode == "reading" then reading.leave() end
   summon.release()
   mode = next
   setEnabled(modeKeys[mode], true)
+  hs.settings.set(MODE_KEY, mode)
   ui.setMode(mode)
+  if resuming then
+    if mode == "reading" then reading.resume() end
+    return
+  end
   ui.modeToast(mode)
   if mode == "reading" then reading.enter() end
 end
@@ -108,7 +117,7 @@ function obj:start()
   hotkeys(modeKeys.reading, config.keys.layouts, reading.editLayouts)
 
   setEnabled(globalKeys, true)
-  setMode("layout")
+  setMode(hs.settings.get(MODE_KEY) == "reading" and "reading" or "layout", true)
   return self
 end
 

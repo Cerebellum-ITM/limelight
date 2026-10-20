@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The current mode survives a Hammerspoon restart or a reboot; coming back in
+  reading mode does not move any window.
 - The menu bar item's Notices menu moves notices to the top, center or bottom
   and sets their distance from the edge; the choice is remembered.
 - The reading grid keeps a small number badge on each cluster window, at the

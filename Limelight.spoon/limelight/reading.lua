@@ -418,6 +418,10 @@ function reading.replaceWindow()
   })
 end
 
+function reading.resume()
+  startBadges()
+end
+
 function reading.leave()
   stopBadges()
   stopReplacing()
