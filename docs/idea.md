@@ -122,7 +122,9 @@ cluster cannot rely on them alone. Each slot of a cluster stores:
 
 A slot also stores its app's process ID. If a window is gone but its app is
 still the same process, the window was **closed**: the slot is removed and
-the grid reflows (it never takes another window of that app).
+the grid reflows (it never takes another window of that app). In reading mode this
+is checked every second, so closing a cluster window reflows the grid at
+once.
 
 When a cluster's windows are gone because the app relaunched (e.g. after a
 reboot), recovery works by **counting per app**:
