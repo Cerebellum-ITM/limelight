@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The reading grid keeps a small number badge on each cluster window, at the
+  corner nearest the middle of the screen; the focused one takes the accent.
 - `Hyper+Tab` with nothing enlarged moves focus through the cluster windows.
 - `Hyper+R` in reading mode replaces a cluster window: press its number, then
   pick the window that takes its place in the grid.

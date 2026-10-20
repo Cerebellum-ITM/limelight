@@ -64,6 +64,10 @@ Reading mode:
 | `Hyper+Tab` | Move focus between the enlarged window and its companions on screen, or between the cluster windows when nothing is enlarged |
 | `Hyper+L` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
 
+While the reading grid is in view, each cluster window shows its number in a
+small badge at the corner nearest the middle of the screen (the focused one in
+the accent color). `badges = false` in the config turns them off.
+
 `Hyper+W` only switches the mode. In reading mode, `Hyper+N` starts navigating:
 plain keys are captured for a few seconds, shown by a pill at the bottom of the screen that counts down: `Q`/`W` or
 arrows move a highlight that previews the window at 60% and dims the rest of

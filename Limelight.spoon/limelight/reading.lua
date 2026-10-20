@@ -13,6 +13,10 @@ local enlarged = {} -- screen UUID -> slot
 local steps = {} -- screen UUID -> position in the enlarged slot's layout cycle
 local homes = {} -- companion window ID -> { window, frame, owner } while on stage
 local isBehind = false -- the clusters were sent behind the other windows
+local badgeTimer
+-- Corner badges follow windows moved by hand, so their frames are re-read on
+-- this interval while reading mode is on.
+local BADGE_SECONDS = 0.5
 local navigation
 local replacing -- { cluster, timer } while waiting for the number to replace
 local modal
@@ -286,6 +290,38 @@ local function replaceSlot(index)
   })
 end
 
+-- None while navigation or replace draw their own badges, while the cluster
+-- is behind other windows, or on a screen whose window is enlarged.
+local function badgeEntries()
+  if navigation or replacing or isBehind then return {} end
+  local focused = hs.window.focusedWindow()
+  local focusedID = focused and focused:id()
+  local entries = {}
+  for _, cluster in ipairs(clusters.active()) do
+    if not enlarged[cluster.screenID] then
+      local area = zone(cluster)
+      for index, slot in ipairs(cluster.slots) do
+        if slot.window then
+          table.insert(entries, { index = index, frame = slot.window:frame(), area = area, focused = slot.window:id() == focusedID })
+        end
+      end
+    end
+  end
+  return entries
+end
+
+local function startBadges()
+  if not config.badges then return end
+  ui.showCornerBadges(badgeEntries())
+  badgeTimer = hs.timer.doEvery(BADGE_SECONDS, function() ui.showCornerBadges(badgeEntries()) end)
+end
+
+local function stopBadges()
+  if badgeTimer then badgeTimer:stop() end
+  badgeTimer = nil
+  ui.hideCornerBadges()
+end
+
 function reading.setup(userConfig)
   config = userConfig
   radial.setup(config)
@@ -342,6 +378,7 @@ function reading.enter()
       clusters.arrange(cluster)
       restore(cluster)
     end
+    startBadges()
   end
   local unresolved = recovery.resolve()
   if #unresolved > 0 then recovery.reassign(unresolved, finish) else finish() end
@@ -382,6 +419,7 @@ function reading.replaceWindow()
 end
 
 function reading.leave()
+  stopBadges()
   stopReplacing()
   stopNavigation(true)
 end
