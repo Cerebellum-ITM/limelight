@@ -99,6 +99,7 @@ function obj:start()
     end)
   end
   hotkeys(modeKeys.reading, config.keys.return_all, reading.returnAll)
+  hotkeys(modeKeys.reading, config.keys.navigate, reading.toggleNavigation)
   hotkeys(modeKeys.reading, config.keys.companion, reading.pickCompanion)
   hotkeys(modeKeys.reading, config.keys.layouts, reading.editLayouts)
 

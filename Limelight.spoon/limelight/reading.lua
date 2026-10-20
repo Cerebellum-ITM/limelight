@@ -272,10 +272,16 @@ function reading.enter()
       clusters.arrange(cluster)
       restore(cluster)
     end
-    startNavigation(reading.targetCluster())
   end
   local unresolved = recovery.resolve()
   if #unresolved > 0 then recovery.reassign(unresolved, finish) else finish() end
+end
+
+function reading.toggleNavigation()
+  if navigation then return stopNavigation(true) end
+  local cluster = reading.targetCluster()
+  if not cluster then return ui.toast("No cluster on this screen") end
+  startNavigation(cluster)
 end
 
 function reading.leave()

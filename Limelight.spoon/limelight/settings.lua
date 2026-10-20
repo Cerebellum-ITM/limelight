@@ -20,6 +20,8 @@ settings.defaults = {
     -- not hyper+escape: it contains cmd+alt+shift+escape, the macOS force quit
     return_all = { "hyper+0", "hyper+pad0" },
     companion = "hyper+space",
+    -- opens (or closes) the navigation below in reading mode
+    navigate = "hyper+n",
     -- moves focus between the enlarged window and its companions on screen
     focus_next = "hyper+tab",
     -- not "hyper+pad.": cmd+alt+ctrl+shift+period is the macOS sysdiagnose
@@ -29,7 +31,7 @@ settings.defaults = {
     next_screen = "hyper+pad+",
   },
 
-  -- Plain keys captured right after entering reading mode.
+  -- Plain keys captured while navigating (Hyper+N in reading mode).
   navigation = {
     keys = {
       previous = { "q", "left" },

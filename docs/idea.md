@@ -231,6 +231,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | Key | Action |
 |---|---|
 | `Hyper+W` | Toggle mode (layout ↔ reading). Entering reading mode restores the cluster. |
+| `Hyper+N` | Reading mode: open / close the navigation state |
 | `Hyper+1..9` | Reading mode: enlarge window N / cycle its layouts |
 | `Hyper+0` | Reading mode: return all |
 | `Hyper+B` | Bind / unbind focused window |
@@ -244,8 +245,10 @@ other windows (any app, any monitor, bound or not) shown beside it.
 
 ### Navigation state (key capture)
 
-Entering reading mode also opens a short-lived **navigation state** where
-plain keys work without Hyper:
+In reading mode, `Hyper+N` opens a short-lived **navigation state** where
+plain keys work without Hyper (`Hyper+N` again closes it). Entering reading
+mode with `Hyper+W` does not open it: the mode switch alone looked like
+reading mode turning itself off once the navigation timed out.
 
 | Key | Action |
 |---|---|
@@ -265,8 +268,6 @@ by surprise.
 
 **[open]**
 
-- Whether `Hyper+W` always opens the navigation state, or a separate key
-  does.
 - **[experiment]** Live preview: moving the highlight enlarges the
   highlighted window to a **preview size** (~60% of the reading zone) so
   it can be read before committing; `Enter` makes it full size. If the

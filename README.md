@@ -63,11 +63,11 @@ Reading mode:
 | `Hyper+Tab` | Move focus between the enlarged window and its companions on screen |
 | `Hyper+L` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
 
-Right after entering reading mode, plain keys are captured for a few seconds,
-shown by a pill at the bottom of the screen that counts down: `Q`/`W` or
+`Hyper+W` only switches the mode. In reading mode, `Hyper+N` starts navigating:
+plain keys are captured for a few seconds, shown by a pill at the bottom of the screen that counts down: `Q`/`W` or
 arrows move a highlight that previews the window at 60% and dims the rest of
 the screen, `1..9` jump to a window, `Enter` (or a click) enlarges it, `Esc`
-cancels.
+or `Hyper+N` again cancels.
 
 Every number key also works from the numeric keypad (`pad1`..`pad9`, `pad0`,
 `padenter`), so a laptop and an external keyboard behave the same.
