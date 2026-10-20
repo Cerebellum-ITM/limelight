@@ -1,0 +1,1503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Limelight Visual Proposal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout concept: a document of six "stages". Each stage is a crop (1:1) or a full
+   scaled screen of a fake macOS desktop with the user's dark Claude/Ghostty windows
+   behind, so every Limelight piece is judged where it will actually live.
+
+   Tokens prefixed --ll-* are the component tokens, meant to be copied verbatim into
+   the real hs.webview pages (search, radial). --ll-ov-* are the overlay tokens for
+   hs.canvas pieces (badges, outlines, capture pill), which sit on top of other apps'
+   windows and therefore do not change with the appearance. --page-*, --desk-*,
+   --menu-* and --fw-* only exist for this document. */
+
+:root {
+  /* ---- accent sources (light appearance) ---- */
+  --amber-fill: #E8A21E;
+  --amber-strong: #8F5A00;
+  --amber-on: #2A1C02;
+  --amber-soft: rgba(232, 162, 30, 0.16);
+  --spot-fill: #2F7CF6;
+  --spot-strong: #1559C7;
+  --spot-on: #FFFFFF;
+  --spot-soft: rgba(47, 124, 246, 0.12);
+
+  /* ---- component tokens: surfaces ---- */
+  --ll-surface: #FAF9F7;
+  --ll-surface-raised: #FFFFFF;
+  --ll-surface-sunken: #EFEDE9;
+  --ll-ring: rgba(40, 30, 10, 0.16);
+  --ll-edge: rgba(255, 255, 255, 0.70);
+  --ll-inner-highlight: rgba(255, 255, 255, 0.95);
+  --ll-hairline: rgba(40, 30, 10, 0.09);
+  --ll-selection: rgba(40, 30, 10, 0.065);
+  --ll-key-fill: rgba(40, 30, 10, 0.05);
+  --ll-key-ring: rgba(40, 30, 10, 0.13);
+
+  /* ---- component tokens: text ---- */
+  --ll-text: #1C1A17;
+  --ll-text-secondary: #6E6A63;
+  --ll-text-tertiary: #9C978F;
+  --ll-danger: #C8392B;
+  --ll-danger-soft: rgba(200, 57, 43, 0.09);
+
+  /* ---- component tokens: accent (resolved below from the sources) ---- */
+  --ll-accent: var(--spot-fill);
+  --ll-accent-strong: var(--spot-strong);
+  --ll-on-accent: var(--spot-on);
+  --ll-accent-soft: var(--spot-soft);
+
+  /* ---- component tokens: elevation ---- */
+  --ll-shadow-drop: 0 18px 40px -10px rgba(30, 20, 0, 0.30), 0 4px 12px rgba(30, 20, 0, 0.10);
+  --ll-shadow-panel: 0 0 0 1px var(--ll-ring), inset 0 0 0 1px var(--ll-edge), inset 0 1px 0 var(--ll-inner-highlight), var(--ll-shadow-drop);
+  --ll-shadow-raised: inset 0 0 0 1px var(--ll-hairline), 0 1px 2px rgba(30, 20, 0, 0.10);
+
+  /* ---- overlay tokens (hs.canvas; identical in both appearances) ---- */
+  --ov-amber: #F4B740;
+  --ov-amber-on: #2A1C02;
+  --ov-amber-glow: rgba(244, 183, 64, 0.42);
+  --ov-spot: #8CC2FF;
+  --ov-spot-on: #03182F;
+  --ov-spot-glow: rgba(140, 194, 255, 0.42);
+  --ll-ov-accent: var(--ov-spot);
+  --ll-ov-on-accent: var(--ov-spot-on);
+  --ll-ov-glow: var(--ov-spot-glow);
+  --ll-ov-fill: rgba(24, 23, 22, 0.90);
+  --ll-ov-ring: rgba(255, 255, 255, 0.14);
+  --ll-ov-text: #FFFFFF;
+  --ll-ov-text-secondary: rgba(255, 255, 255, 0.62);
+  --ll-ov-key: rgba(255, 255, 255, 0.10);
+  --ll-ov-scrim: rgba(6, 6, 6, 0.46);
+  --ll-ov-hairline: rgba(0, 0, 0, 0.55);
+  --ll-ov-outline-width: 3px;
+
+  /* ---- type ---- */
+  --ll-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --ll-font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, sans-serif;
+  --ll-font-mono: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+  --ll-text-2xs: 10.5px;
+  --ll-text-xs: 11px;
+  --ll-text-sm: 12px;
+  --ll-text-md: 13px;
+  --ll-text-lg: 15px;
+  --ll-text-xl: 17px;
+  --ll-text-badge: 26px;
+  --ll-text-badge-hi: 32px;
+  --ll-weight-regular: 400;
+  --ll-weight-medium: 500;
+  --ll-weight-semibold: 600;
+
+  /* ---- shape and space ---- */
+  --ll-radius-panel: 16px;
+  --ll-radius-inner: 10px;
+  --ll-radius-row: 8px;
+  --ll-radius-key: 5px;
+  --ll-radius-badge: 13px;
+  --ll-radius-window: 12px;
+  --ll-radius-pill: 999px;
+  --ll-space-1: 4px;
+  --ll-space-2: 8px;
+  --ll-space-3: 12px;
+  --ll-space-4: 16px;
+  --ll-space-5: 20px;
+  --ll-space-6: 24px;
+  --ll-space-8: 32px;
+
+  /* ---- motion (webviews only; canvases fade by alpha) ---- */
+  --ll-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ll-dur-fast: 120ms;
+  --ll-dur: 180ms;
+  --ll-idle: 8s;
+
+  /* ---- document-only tokens ---- */
+  --page-bg: #F3F2EF;
+  --page-fg: #1B1A18;
+  --page-muted: #6D6962;
+  --page-faint: #9A958D;
+  --page-rule: rgba(30, 25, 15, 0.12);
+  --page-card: #FFFFFF;
+  --page-ctl: #E6E4E0;
+  --desk-wall: linear-gradient(180deg, #b7c1cd 0%, #d6d2ca 100%);
+  --desk-bar: rgba(246, 245, 243, 0.86);
+  --desk-bar-fg: #1d1d1f;
+  --menu-bg: rgba(242, 241, 239, 0.985);
+  --menu-fg: #1d1d1f;
+  --menu-muted: rgba(29, 29, 31, 0.45);
+  --menu-sep: rgba(0, 0, 0, 0.1);
+  --menu-hover: #0A72F0;
+  --menu-ring: rgba(0, 0, 0, 0.16);
+
+  /* fake app windows: the user's apps run dark in both appearances */
+  --fw-term: #16181D;
+  --fw-term-bar: #1E2026;
+  --fw-claude: #262624;
+  --fw-claude-side: #1F1E1D;
+  --fw-claude-bubble: #353532;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --amber-fill: #F0B03A;
+    --amber-strong: #F6C566;
+    --amber-on: #2A1C02;
+    --amber-soft: rgba(244, 183, 64, 0.15);
+    --spot-fill: #86BDFF;
+    --spot-strong: #A3CEFF;
+    --spot-on: #03182F;
+    --spot-soft: rgba(134, 189, 255, 0.15);
+    --ll-surface: #1D1C1B;
+    --ll-surface-raised: #292826;
+    --ll-surface-sunken: #151413;
+    --ll-ring: rgba(0, 0, 0, 0.65);
+    --ll-edge: rgba(255, 255, 255, 0.075);
+    --ll-inner-highlight: rgba(255, 255, 255, 0.07);
+    --ll-hairline: rgba(255, 255, 255, 0.075);
+    --ll-selection: rgba(255, 255, 255, 0.075);
+    --ll-key-fill: rgba(255, 255, 255, 0.06);
+    --ll-key-ring: rgba(255, 255, 255, 0.10);
+    --ll-text: #F3F1EE;
+    --ll-text-secondary: #A39F98;
+    --ll-text-tertiary: #6F6B65;
+    --ll-danger: #FF7A6B;
+    --ll-danger-soft: rgba(255, 122, 107, 0.12);
+    --ll-shadow-drop: 0 24px 56px -12px rgba(0, 0, 0, 0.72), 0 8px 18px rgba(0, 0, 0, 0.36);
+    --ll-shadow-raised: inset 0 0 0 1px var(--ll-hairline), 0 1px 2px rgba(0, 0, 0, 0.4);
+    --page-bg: #0F0F0E;
+    --page-fg: #EEECE8;
+    --page-muted: #9C978F;
+    --page-faint: #67635D;
+    --page-rule: rgba(255, 255, 255, 0.09);
+    --page-card: #181817;
+    --page-ctl: #201F1E;
+    --desk-wall: radial-gradient(120% 90% at 75% 0%, #3b342c 0%, #1a1917 55%, #0f0f10 100%);
+    --desk-bar: rgba(20, 20, 20, 0.80);
+    --desk-bar-fg: #f2f2f2;
+    --menu-bg: rgba(40, 40, 40, 0.985);
+    --menu-fg: #f0f0f0;
+    --menu-muted: rgba(240, 240, 240, 0.42);
+    --menu-sep: rgba(255, 255, 255, 0.10);
+    --menu-hover: #0A68E0;
+    --menu-ring: rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --amber-fill: #F0B03A;
+  --amber-strong: #F6C566;
+  --amber-on: #2A1C02;
+  --amber-soft: rgba(244, 183, 64, 0.15);
+  --spot-fill: #86BDFF;
+  --spot-strong: #A3CEFF;
+  --spot-on: #03182F;
+  --spot-soft: rgba(134, 189, 255, 0.15);
+  --ll-surface: #1D1C1B;
+  --ll-surface-raised: #292826;
+  --ll-surface-sunken: #151413;
+  --ll-ring: rgba(0, 0, 0, 0.65);
+  --ll-edge: rgba(255, 255, 255, 0.075);
+  --ll-inner-highlight: rgba(255, 255, 255, 0.07);
+  --ll-hairline: rgba(255, 255, 255, 0.075);
+  --ll-selection: rgba(255, 255, 255, 0.075);
+  --ll-key-fill: rgba(255, 255, 255, 0.06);
+  --ll-key-ring: rgba(255, 255, 255, 0.10);
+  --ll-text: #F3F1EE;
+  --ll-text-secondary: #A39F98;
+  --ll-text-tertiary: #6F6B65;
+  --ll-danger: #FF7A6B;
+  --ll-danger-soft: rgba(255, 122, 107, 0.12);
+  --ll-shadow-drop: 0 24px 56px -12px rgba(0, 0, 0, 0.72), 0 8px 18px rgba(0, 0, 0, 0.36);
+  --ll-shadow-raised: inset 0 0 0 1px var(--ll-hairline), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --page-bg: #0F0F0E;
+  --page-fg: #EEECE8;
+  --page-muted: #9C978F;
+  --page-faint: #67635D;
+  --page-rule: rgba(255, 255, 255, 0.09);
+  --page-card: #181817;
+  --page-ctl: #201F1E;
+  --desk-wall: radial-gradient(120% 90% at 75% 0%, #3b342c 0%, #1a1917 55%, #0f0f10 100%);
+  --desk-bar: rgba(20, 20, 20, 0.80);
+  --desk-bar-fg: #f2f2f2;
+  --menu-bg: rgba(40, 40, 40, 0.985);
+  --menu-fg: #f0f0f0;
+  --menu-muted: rgba(240, 240, 240, 0.42);
+  --menu-sep: rgba(255, 255, 255, 0.10);
+  --menu-hover: #0A68E0;
+  --menu-ring: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+/* Alternative accent: the warm limelight amber instead of the cool follow-spot. */
+:root[data-accent="amber"] {
+  --ll-accent: var(--amber-fill);
+  --ll-accent-strong: var(--amber-strong);
+  --ll-on-accent: var(--amber-on);
+  --ll-accent-soft: var(--amber-soft);
+  --ll-ov-accent: var(--ov-amber);
+  --ll-ov-on-accent: var(--ov-amber-on);
+  --ll-ov-glow: var(--ov-amber-glow);
+}
+
+/* =========================================================== page chrome */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page-bg);
+  color: var(--page-fg);
+  font: 14px/1.5 var(--ll-font);
+  -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1320px; margin: 0 auto; padding-block: 40px 96px; display: flex; flex-direction: column; gap: 72px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ll-accent); outline-offset: 2px; }
+
+.top { display: flex; flex-direction: column; gap: 28px; }
+.top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.wordmark { display: flex; align-items: center; gap: 12px; }
+.wordmark svg { width: 30px; height: 30px; color: var(--ll-accent); }
+.wordmark h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+.wordmark span { color: var(--page-muted); font-weight: 400; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.ctl-label { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--page-faint); margin-right: 2px; }
+.segctl { display: inline-flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--page-ctl); }
+.segctl button { border: 0; background: transparent; padding: 5px 11px; border-radius: 7px; font-size: 12.5px; color: var(--page-muted); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.segctl button[aria-pressed="true"] { background: var(--page-card); color: var(--page-fg); box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 0 0 0.5px var(--page-rule); }
+.segctl .dot { width: 9px; height: 9px; border-radius: 50%; }
+.direction { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.direction .thesis { font-size: 19px; line-height: 1.5; letter-spacing: -0.005em; max-width: 62ch; }
+.direction .thesis strong { font-weight: 600; }
+.principles { display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; color: var(--page-muted); border-left: 1px solid var(--page-rule); padding-left: 20px; }
+.principles b { color: var(--page-fg); font-weight: 600; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--page-muted); }
+.toc a { text-decoration: none; }
+.toc a:hover { color: var(--page-fg); }
+
+.sec { display: flex; flex-direction: column; gap: 18px; scroll-margin-top: 24px; }
+.sec-head { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 12px 40px; align-items: baseline; }
+.sec-head h2 { font-size: 24px; font-weight: 650; letter-spacing: -0.015em; }
+.sec-head .lede { color: var(--page-muted); font-size: 14.5px; max-width: 72ch; }
+.shortcut { display: inline-flex; gap: 4px; margin-top: 8px; }
+.pk { font-size: 11.5px; font-weight: 500; padding: 1px 7px; border-radius: 5px; background: var(--page-ctl); color: var(--page-muted); box-shadow: inset 0 0 0 1px var(--page-rule); }
+.demo-bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 12.5px; color: var(--page-muted); }
+.demo-bar .try { display: inline-flex; align-items: center; gap: 6px; }
+.demo-bar .try svg { width: 14px; height: 14px; }
+.btn { border: 0; cursor: pointer; padding: 6px 11px; border-radius: 7px; background: var(--page-ctl); color: var(--page-fg); font-size: 12.5px; box-shadow: inset 0 0 0 1px var(--page-rule); }
+.btn:hover { filter: brightness(1.06); }
+.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.check input { accent-color: var(--ll-accent); margin: 0; }
+
+.stage-scroll { overflow-x: auto; border-radius: 14px; }
+.caption { font-size: 12.5px; color: var(--page-faint); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.caption b { font-weight: 500; color: var(--page-muted); }
+
+.specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0; border-top: 1px solid var(--page-rule); }
+.specs > div { padding: 14px 20px 14px 0; border-bottom: 1px solid var(--page-rule); min-width: 0; }
+.specs dt { font-size: 10.5px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--page-faint); margin-bottom: 4px; }
+.specs dd { margin: 0; font-size: 13.5px; color: var(--page-fg); }
+.specs code, .note code, td code { font-family: var(--ll-font-mono); font-size: 0.88em; color: var(--page-muted); }
+.specs-title { font-size: 13px; font-weight: 600; margin-top: 6px; }
+
+/* =========================================================== desk + fake windows */
+.desk { position: relative; overflow: hidden; border-radius: 14px; background: var(--desk-wall); box-shadow: 0 0 0 1px var(--page-rule); min-width: 1040px; isolation: isolate; }
+.menubar { position: absolute; inset: 0 0 auto 0; height: 28px; z-index: 50; display: flex; align-items: center; gap: 18px; padding: 0 14px; background: var(--desk-bar); color: var(--desk-bar-fg); font-size: 13px; }
+.menubar .app { font-weight: 700; }
+.menubar .menus { display: flex; gap: 18px; }
+.menubar .right { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.menubar .mb-item { height: 22px; padding: 0 7px; border-radius: 5px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.menubar .mb-item svg { width: 16px; height: 16px; }
+.menubar .mb-item.open { background: rgba(127,127,127,.28); }
+
+.fw { position: absolute; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; container-type: inline-size;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.06), 0 18px 44px rgba(0,0,0,.45); font-family: var(--ll-font); }
+.fw.flat { border-radius: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.05); }
+.tl { display: inline-flex; gap: 8px; flex: none; }
+.tl i { width: 12px; height: 12px; border-radius: 50%; background: #4a4a4c; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.3); }
+.tl.on i:nth-child(1) { background: #ff5f57; }
+.tl.on i:nth-child(2) { background: #febc2e; }
+.tl.on i:nth-child(3) { background: #28c840; }
+
+.fw-term { background: var(--fw-term); color: #d6d9e0; }
+.fw-term .bar { height: 28px; flex: none; display: grid; grid-template-columns: 70px 1fr 70px; align-items: center; padding: 0 10px; background: var(--fw-term-bar); border-bottom: 1px solid rgba(0,0,0,.5); }
+.fw-term .bar .t { text-align: center; font-size: 12px; color: #9aa0ab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.term { margin: 0; padding: 10px 12px; font: 13px/1.5 var(--ll-font-mono); white-space: pre; overflow: hidden; flex: 1; }
+.term .g { color: #8bd49c; } .term .y { color: #e6c07b; } .term .b { color: #82aaff; } .term .c { color: #7fd1d8; }
+.term .m { color: #c49cf0; } .term .r { color: #ef7f7f; } .term .d { color: #6b717d; } .term .w { color: #fff; font-weight: 700; }
+.term .cur { background: #d6d9e0; color: #16181d; }
+.term .st { display: block; margin: 0 -12px; padding: 0 12px; background: #2a2e38; color: #c8ccd6; }
+.term .st .md { background: #82aaff; color: #10131a; padding: 0 6px; font-weight: 700; }
+
+.fw-claude { background: var(--fw-claude); color: #e8e6e1; }
+.cl-top { height: 44px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 14px; border-bottom: 1px solid rgba(255,255,255,.05); }
+.cl-top .t { font-size: 13px; font-weight: 500; color: #d9d6cf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-top .sp { width: 18px; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px #6c6a65; flex: none; }
+.cl-body { flex: 1; display: flex; min-height: 0; }
+.cl-side { width: 220px; flex: none; background: var(--fw-claude-side); padding: 14px 10px; display: flex; flex-direction: column; gap: 8px; }
+.cl-side i { display: block; height: 9px; border-radius: 4px; background: rgba(255,255,255,.08); }
+.cl-side i.on { background: rgba(255,255,255,.16); }
+@container (max-width: 820px) { .cl-side { display: none; } }
+.cl-main { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 18px 0 14px; }
+.cl-thread { flex: 1; width: min(88%, 640px); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+.cl-user { align-self: flex-end; max-width: 82%; background: var(--fw-claude-bubble); padding: 9px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; }
+.cl-reply { display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; line-height: 1.55; color: #d5d2cb; font-family: ui-serif, Georgia, serif; }
+.cl-greet { margin: auto; text-align: center; font: 26px/1.3 ui-serif, Georgia, serif; color: #e3dfd7; }
+.cl-greet small { display: block; font: 13px var(--ll-font); color: #8f8b84; margin-top: 8px; }
+.cl-input { width: min(88%, 640px); margin: 10px auto 0; height: 52px; border-radius: 16px; background: #30302e; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); padding: 0 14px; display: flex; align-items: center; font-size: 13px; color: #87847d; flex: none; }
+
+.fw-browser { background: #fff; color: #222; }
+.br-bar { height: 44px; flex: none; background: #2b2b2e; display: flex; align-items: center; gap: 14px; padding: 0 12px; }
+.br-url { flex: 1; max-width: 460px; margin: 0 auto; height: 26px; border-radius: 7px; background: #3b3b3f; color: #cfcfd4; font-size: 12px; display: grid; place-items: center; }
+.br-page { flex: 1; padding: 22px 30px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.br-page h4 { margin: 0; font-size: 24px; font-weight: 700; }
+.br-page p { font-size: 13px; line-height: 1.55; color: #444; }
+.br-page code { font: 12px var(--ll-font-mono); background: #f2f2f4; padding: 1px 4px; border-radius: 3px; }
+.br-page .api { font: 12.5px/1.6 var(--ll-font-mono); color: #0b5cad; }
+
+.fw-editor { background: #1e2030; color: #c8d3f5; }
+.ed-bar { height: 34px; flex: none; background: #191a2a; display: flex; align-items: center; gap: 16px; padding: 0 12px; }
+.ed-tab { font-size: 12px; color: #828bb8; padding: 4px 10px; border-radius: 5px; }
+.ed-tab.on { background: #2f334d; color: #e0e6ff; }
+.ed-code { margin: 0; padding: 10px 0; font: 13px/1.6 var(--ll-font-mono); white-space: pre; overflow: hidden; flex: 1; }
+.ed-code .n { display: inline-block; width: 44px; text-align: right; padding-right: 14px; color: #444a73; }
+.ed-code .k { color: #c099ff; } .ed-code .s { color: #c3e88d; } .ed-code .f { color: #82aaff; } .ed-code .cm { color: #636da6; } .ed-code .nu { color: #ff966c; }
+
+.fw-finder { background: #1e1e1e; color: #ddd; }
+.fi-bar { height: 44px; flex: none; display: flex; align-items: center; padding: 0 12px; gap: 14px; background: #262626; }
+.fi-body { flex: 1; display: flex; min-height: 0; }
+.fi-side { width: 150px; background: #232323; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: #9a9a9a; }
+.fi-grid { flex: 1; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, 86px); gap: 18px 10px; align-content: start; font-size: 11.5px; text-align: center; color: #cfcfcf; }
+.fi-grid i { display: block; width: 58px; height: 44px; margin: 0 auto 6px; border-radius: 6px; background: linear-gradient(#7fc1ff, #3d93ea); box-shadow: inset 0 6px 0 rgba(255,255,255,.18); }
+
+/* app icons */
+.ai { flex: none; border-radius: 23%; display: grid; place-items: center; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18), 0 1px 1.5px rgba(0,0,0,.28); }
+.ai svg { width: 66%; height: 66%; }
+.ai-ghostty { background: linear-gradient(160deg, #3a4150, #151820); }
+.ai-claude { background: linear-gradient(160deg, #e08a68, #c4613f); }
+.ai-safari { background: linear-gradient(160deg, #5fb2ff, #1a6ff0); }
+.ai-zed { background: linear-gradient(160deg, #2a3c66, #0e1730); }
+.ai-obsidian { background: linear-gradient(160deg, #8f6cf0, #4b2fb0); }
+.ai-finder { background: linear-gradient(90deg, #2a8ff5 50%, #cfe8ff 50%); }
+
+/* =========================================================== shared component atoms */
+.kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--ll-radius-key); background: var(--ll-key-fill); box-shadow: inset 0 0 0 1px var(--ll-key-ring); font: var(--ll-weight-medium) var(--ll-text-xs)/1 var(--ll-font); color: var(--ll-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hints { display: flex; align-items: center; gap: 14px; }
+.hint { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hint .kbd + .kbd { margin-left: -3px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: var(--ll-radius-pill); font-size: var(--ll-text-2xs); font-weight: var(--ll-weight-semibold); letter-spacing: 0.02em; white-space: nowrap; }
+.chip-accent { background: var(--ll-accent-soft); color: var(--ll-accent-strong); }
+.chip-neutral { background: var(--ll-key-fill); color: var(--ll-text-secondary); box-shadow: inset 0 0 0 1px var(--ll-key-ring); }
+
+/* =========================================================== 1. window search */
+.search { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); width: 940px; height: 580px; z-index: 20;
+  display: flex; flex-direction: column; overflow: hidden; border-radius: var(--ll-radius-panel);
+  background: var(--ll-surface); box-shadow: var(--ll-shadow-panel); color: var(--ll-text); font-family: var(--ll-font);
+  transition: opacity var(--ll-dur) var(--ll-ease); }
+.search.closed { opacity: 0; pointer-events: none; }
+.s-context { height: 36px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-size: var(--ll-text-sm); color: var(--ll-text-secondary); border-bottom: 1px solid var(--ll-hairline); background: var(--ll-surface-sunken); }
+.s-context .ctx-title { display: inline-flex; align-items: center; gap: 6px; color: var(--ll-text); font-weight: var(--ll-weight-medium); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-context .steps { margin-left: auto; display: inline-flex; gap: 5px; align-items: center; }
+.s-context .steps i { width: 6px; height: 6px; border-radius: 50%; background: var(--ll-text-tertiary); opacity: .45; }
+.s-context .steps i.on { background: var(--ll-accent); opacity: 1; }
+.s-context .steps i.done { background: var(--ll-text-secondary); opacity: .9; }
+.s-context .q { color: var(--ll-text); font-weight: var(--ll-weight-medium); }
+.s-field { height: 54px; flex: none; display: flex; align-items: center; gap: 11px; padding: 0 18px; }
+.s-field svg { width: 18px; height: 18px; color: var(--ll-text-tertiary); flex: none; }
+.s-field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ll-text); font: var(--ll-weight-regular) var(--ll-text-xl)/1 var(--ll-font); caret-color: var(--ll-accent); }
+.s-field input::placeholder { color: var(--ll-text-tertiary); }
+.s-field .count { font-size: var(--ll-text-sm); color: var(--ll-text-tertiary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr); border-top: 1px solid var(--ll-hairline); }
+.s-list { overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 1px; scrollbar-width: thin; position: relative; }
+.s-group { padding: 8px 10px 4px; font-size: var(--ll-text-2xs); font-weight: var(--ll-weight-semibold); letter-spacing: .06em; text-transform: uppercase; color: var(--ll-text-tertiary); }
+.row { height: 48px; flex: none; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 11px; padding: 0 10px; border-radius: var(--ll-radius-row); cursor: default; }
+.row.sel { background: var(--ll-selection); }
+.row .tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.row .t1 { font-size: var(--ll-text-md); font-weight: var(--ll-weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .t1.untitled { color: var(--ll-text-secondary); font-weight: var(--ll-weight-regular); display: inline-flex; align-items: center; gap: 5px; }
+.row .t1.untitled svg { width: 13px; height: 13px; flex: none; }
+.row .t2 { font-size: var(--ll-text-xs); color: var(--ll-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .end { display: inline-flex; align-items: center; gap: 8px; }
+.row .kbd { opacity: .75; }
+.row.sel .kbd { opacity: 1; }
+.row mark { background: none; color: var(--ll-accent-strong); font-weight: var(--ll-weight-semibold); }
+.row.remove .t1 { color: var(--ll-danger); }
+.row.remove .ri { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--ll-danger-soft); color: var(--ll-danger); }
+.row.remove .ri svg { width: 14px; height: 14px; }
+.row.remove.sel { background: var(--ll-danger-soft); }
+.s-sep { height: 1px; background: var(--ll-hairline); margin: 5px 8px; flex: none; }
+.s-empty { padding: 40px 20px; text-align: center; color: var(--ll-text-secondary); font-size: var(--ll-text-md); }
+.s-preview { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--ll-surface-sunken); border-left: 1px solid var(--ll-hairline); }
+.shot-area { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; }
+.shot-fit { position: relative; overflow: hidden; border-radius: 9px; box-shadow: 0 0 0 1px var(--ll-ring), 0 8px 24px rgba(0,0,0,.28); }
+.shot-native { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.shot-native .fw { position: absolute; inset: 0; border-radius: 0; box-shadow: none; }
+.fallback { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; color: var(--ll-text-secondary); font-size: var(--ll-text-sm); max-width: 300px; }
+.fallback strong { color: var(--ll-text); font-size: var(--ll-text-lg); font-weight: var(--ll-weight-semibold); }
+.meta { flex: none; display: flex; align-items: flex-end; gap: 12px; min-height: 42px; }
+.meta .mt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.meta .m1 { font-size: var(--ll-text-lg); font-weight: var(--ll-weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.005em; }
+.meta .m2 { font-size: var(--ll-text-sm); color: var(--ll-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta .chips { display: flex; gap: 6px; flex: none; }
+.slot-map { width: 300px; aspect-ratio: 16 / 9; max-width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 4px; padding: 6px; border-radius: 10px; background: var(--ll-surface); box-shadow: var(--ll-shadow-raised); }
+.slot-map i { border-radius: 5px; background: var(--ll-key-fill); box-shadow: inset 0 0 0 1px var(--ll-key-ring); display: grid; place-items: center; font: var(--ll-weight-semibold) 13px var(--ll-font-rounded); color: var(--ll-text-tertiary); font-style: normal; }
+.slot-map i.gone { background: var(--ll-danger-soft); box-shadow: inset 0 0 0 1.5px var(--ll-danger); color: var(--ll-danger); }
+.s-foot { height: 36px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-top: 1px solid var(--ll-hairline); font-size: var(--ll-text-xs); color: var(--ll-text-secondary); }
+.s-foot .primary { color: var(--ll-text); font-weight: var(--ll-weight-medium); }
+.stage-note { position: absolute; left: 50%; top: 260px; transform: translateX(-50%); z-index: 21; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.stage-note p { font-size: 13px; color: #e9e6e0; background: rgba(20,20,20,.85); padding: 8px 14px; border-radius: 10px; max-width: 520px; }
+
+/* =========================================================== 2. layouts radial */
+.radial-host { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); width: 480px; display: flex; flex-direction: column; align-items: center; gap: 14px; z-index: 20; transition: opacity var(--ll-dur) var(--ll-ease); }
+.radial-host.closed { opacity: 0; pointer-events: none; }
+.radial { position: relative; width: 460px; height: 460px; border-radius: 50%; font-family: var(--ll-font); color: var(--ll-text);
+  background: radial-gradient(circle at 50% 30%, var(--ll-surface-raised) 0%, var(--ll-surface) 62%); box-shadow: var(--ll-shadow-panel); }
+.radial svg.idle { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.radial svg.idle circle { fill: none; stroke: var(--ll-accent); stroke-width: 2.5; stroke-linecap: round; opacity: .55; stroke-dasharray: 1426; stroke-dashoffset: 0; }
+.radial svg.idle circle.run { animation: idle var(--ll-idle) linear forwards; }
+@keyframes idle { to { stroke-dashoffset: 1426; } }
+.r-center { position: absolute; left: 50%; top: 50%; width: 176px; height: 176px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--ll-surface-sunken); box-shadow: inset 0 0 0 1px var(--ll-hairline), inset 0 2px 6px rgba(0,0,0,.08);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; text-align: center; padding: 18px; }
+.r-center .rt { font-size: var(--ll-text-md); font-weight: var(--ll-weight-semibold); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 132px; }
+.r-center .rs { font-size: var(--ll-text-xs); color: var(--ll-text-secondary); font-variant-numeric: tabular-nums; }
+.r-cycle { display: flex; align-items: center; gap: 3px; height: 14px; }
+.r-cycle .mini { position: relative; width: 19px; height: 13px; border-radius: 2.5px; box-shadow: inset 0 0 0 1px var(--ll-text-tertiary); }
+.r-cycle .mini b { position: absolute; border-radius: 1.5px; background: var(--ll-accent); }
+.r-cycle .mini b.s { opacity: .4; }
+.r-cycle svg { width: 7px; height: 7px; color: var(--ll-text-tertiary); }
+.tile { position: absolute; width: 118px; height: 92px; border-radius: 12px; background: var(--ll-surface-raised); box-shadow: var(--ll-shadow-raised);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding: 0 6px 9px; cursor: pointer; transition: background var(--ll-dur-fast); }
+.tile .dia { position: relative; width: 74px; height: 46px; }
+.tile .dia b { position: absolute; border-radius: 3.5px; box-shadow: inset 0 0 0 1.5px var(--ll-text-tertiary); }
+.tile.on .dia b.m { background: var(--ll-accent); box-shadow: none; }
+.tile.on .dia b.s { background: var(--ll-accent); opacity: .4; box-shadow: none; }
+.tile .lbl { font-size: var(--ll-text-xs); font-weight: var(--ll-weight-medium); color: var(--ll-text-secondary); font-variant-numeric: diagonal-fractions; white-space: nowrap; }
+.tile.on .lbl { color: var(--ll-text); }
+.tile .num { position: absolute; top: 7px; left: 7px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
+.tile .chk { position: absolute; top: 7px; right: 7px; width: 16px; height: 16px; border-radius: 50%; background: var(--ll-accent); color: var(--ll-on-accent); display: none; place-items: center; }
+.tile .chk svg { width: 10px; height: 10px; }
+.tile.on .chk { display: grid; }
+.tile.cur { outline: 2px solid var(--ll-text); outline-offset: 3px; }
+.tile.dim .dia, .tile.dim .lbl { opacity: .55; }
+.tile.shake { animation: shake 260ms var(--ll-ease); }
+@keyframes shake { 25% { translate: -4px 0; } 50% { translate: 4px 0; } 75% { translate: -2px 0; } }
+.r-hints { display: inline-flex; gap: 14px; align-items: center; height: 32px; padding: 0 14px; border-radius: var(--ll-radius-pill); background: var(--ll-surface); box-shadow: var(--ll-shadow-panel); font-size: var(--ll-text-xs); color: var(--ll-text-secondary); font-family: var(--ll-font); }
+
+/* =========================================================== scaled screens */
+.screen-wrap { position: relative; width: 100%; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px var(--page-rule); background: #000; }
+.screen-wrap:focus-visible { outline: 2px solid var(--ll-accent); outline-offset: 3px; }
+.screen { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; background: var(--desk-wall); overflow: hidden; }
+.screen .menubar { height: 25px; font-size: 13px; }
+.focus-hint { position: absolute; right: 12px; bottom: 12px; z-index: 90; font-size: 12px; padding: 5px 10px; border-radius: 8px; background: rgba(0,0,0,.72); color: #eee; pointer-events: none; transition: opacity var(--ll-dur); }
+.screen-wrap:focus-within .focus-hint, .desk:focus-within .focus-hint { opacity: 0; }
+
+/* =========================================================== 3. reading overlays (hs.canvas) */
+.badge { position: absolute; width: 48px; height: 48px; border-radius: var(--ll-radius-badge); z-index: 40;
+  background: var(--ll-ov-fill); color: var(--ll-ov-text); box-shadow: inset 0 0 0 1px var(--ll-ov-ring), 0 6px 18px rgba(0,0,0,.45);
+  display: grid; place-items: center; font: var(--ll-weight-semibold) var(--ll-text-badge)/1 var(--ll-font-rounded); font-variant-numeric: tabular-nums; }
+.badge.hi { width: 60px; height: 60px; border-radius: 16px; background: var(--ll-ov-accent); color: var(--ll-ov-on-accent); font-size: var(--ll-text-badge-hi); box-shadow: 0 0 0 1px var(--ll-ov-hairline), 0 8px 24px rgba(0,0,0,.5); }
+.hi-outline { position: absolute; z-index: 35; border-radius: var(--ll-radius-window); pointer-events: none;
+  box-shadow: 0 0 0 1px var(--ll-ov-hairline), 0 0 0 calc(var(--ll-ov-outline-width) + 1px) var(--ll-ov-accent), 0 0 34px 6px var(--ll-ov-glow); }
+.hi-outline.dim { box-shadow: 0 0 0 1px var(--ll-ov-hairline), 0 0 0 calc(var(--ll-ov-outline-width) + 1px) var(--ll-ov-accent), 0 0 34px 6px var(--ll-ov-glow), 0 0 0 4000px var(--ll-ov-scrim); }
+.capture { position: absolute; z-index: 45; left: 50%; bottom: 28px; transform: translateX(-50%); height: 40px; display: flex; align-items: center; gap: 14px; padding: 0 8px 0 14px; border-radius: 20px;
+  background: var(--ll-ov-fill); color: var(--ll-ov-text); box-shadow: inset 0 0 0 1px var(--ll-ov-ring), 0 10px 28px rgba(0,0,0,.45); font: var(--ll-weight-medium) var(--ll-text-md) var(--ll-font); overflow: hidden; white-space: nowrap; }
+.capture .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ll-ov-accent); box-shadow: 0 0 0 3px var(--ll-ov-glow); }
+.capture b { font-weight: var(--ll-weight-semibold); }
+.capture .nums { display: flex; gap: 3px; }
+.capture .nums i { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font: var(--ll-weight-semibold) 13px var(--ll-font-rounded); font-style: normal; color: var(--ll-ov-text-secondary); background: var(--ll-ov-key); }
+.capture .nums i.on { background: var(--ll-ov-accent); color: var(--ll-ov-on-accent); }
+.capture .keys { display: flex; gap: 10px; color: var(--ll-ov-text-secondary); font-size: var(--ll-text-sm); padding-right: 6px; }
+.capture .ok { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 5px; background: var(--ll-ov-key); color: var(--ll-ov-text); font-size: 11px; margin-right: 4px; }
+.capture .bar { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 2px; background: var(--ll-ov-accent); opacity: .7; transform-origin: 0 50%; }
+.capture .bar.run { animation: shrink var(--ll-idle) linear forwards; }
+@keyframes shrink { to { transform: scaleX(0); } }
+.actual { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--page-rule); }
+.actual > div { position: relative; height: 150px; display: flex; align-items: center; justify-content: center; gap: 22px; padding: 0 20px; overflow: hidden; }
+.actual .on-dark { background: var(--fw-claude); }
+.actual .on-light { background: #f6f5f2; }
+.actual .badge, .actual .capture { position: relative; left: auto; top: auto; bottom: auto; transform: none; flex: none; }
+.actual .lab { position: absolute; left: 12px; top: 10px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; }
+.actual .on-dark .lab { color: #8b877f; }
+.actual .on-light .lab { color: #8a857c; }
+.actual .bg-lines { position: absolute; inset: 34px 30px; display: flex; flex-direction: column; gap: 10px; opacity: .5; }
+.actual .bg-lines i { height: 8px; border-radius: 4px; }
+.actual .on-dark .bg-lines i { background: #4a4844; }
+.actual .on-light .bg-lines i { background: #d8d5cf; }
+
+/* =========================================================== 4. toasts (hs.canvas) */
+.toast-slot { position: absolute; left: 50%; top: 38px; transform: translateX(-50%); z-index: 30; transition: opacity 120ms linear; }
+.toast-slot.out { opacity: 0; transition-duration: 180ms; }
+.toast-mode { display: inline-flex; padding: 4px; gap: 2px; border-radius: 14px; background: var(--ll-surface); box-shadow: var(--ll-shadow-panel); font-family: var(--ll-font); }
+.toast-mode .seg { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 15px 0 12px; border-radius: 10px; color: var(--ll-text-tertiary); font-size: var(--ll-text-lg); font-weight: var(--ll-weight-medium); }
+.toast-mode .seg svg { width: 17px; height: 17px; }
+.toast-mode .seg.on { background: var(--ll-surface-raised); color: var(--ll-text); font-weight: var(--ll-weight-semibold); box-shadow: var(--ll-shadow-raised); }
+.toast-mode .seg.on svg { color: var(--ll-accent-strong); }
+.toast { display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px 0 11px; border-radius: 12px; background: var(--ll-surface); box-shadow: var(--ll-shadow-panel); color: var(--ll-text); font: var(--ll-weight-medium) 13.5px var(--ll-font); white-space: nowrap; }
+.toast .muted { color: var(--ll-text-secondary); font-weight: var(--ll-weight-regular); }
+.ti { width: 20px; height: 20px; flex: none; display: grid; place-items: center; color: var(--ll-text-secondary); }
+.ti svg { width: 18px; height: 18px; }
+.ti.num { border-radius: 6px; background: var(--ll-accent); color: var(--ll-on-accent); font: 700 12px/1 var(--ll-font-rounded); }
+.ti.unnum { border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--ll-text-tertiary); }
+.ti.unnum svg { width: 10px; height: 10px; }
+.gallery { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; padding: 28px 20px; border-radius: 14px; background: var(--desk-wall); box-shadow: 0 0 0 1px var(--page-rule); }
+
+/* =========================================================== 5. focus flash (hs.canvas) */
+.flash { position: absolute; z-index: 40; border-radius: var(--ll-radius-window); pointer-events: none; opacity: 0;
+  box-shadow: inset 0 0 0 1px var(--ll-ov-hairline), inset 0 0 0 calc(var(--ll-ov-outline-width) + 1px) var(--ll-ov-accent), inset 0 0 40px 2px var(--ll-ov-glow); }
+.flash.go { animation: flash 640ms linear forwards; }
+.flash.hold { opacity: 1; animation: none; }
+@keyframes flash { 0% { opacity: 0; } 8% { opacity: 1; } 50% { opacity: 1; } 100% { opacity: 0; } }
+.flash .fchip { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 15px;
+  background: var(--ll-ov-fill); color: var(--ll-ov-text); box-shadow: inset 0 0 0 1px var(--ll-ov-ring), 0 6px 18px rgba(0,0,0,.45); font: var(--ll-weight-medium) 13px var(--ll-font); white-space: nowrap; }
+.flash .fchip .pos { font: var(--ll-weight-semibold) 13px var(--ll-font-rounded); color: var(--ll-ov-accent); font-variant-numeric: tabular-nums; }
+.flash .fchip .sep { width: 1px; height: 14px; background: rgba(255,255,255,.18); }
+
+/* =========================================================== 6. menu bar */
+.menu { position: absolute; z-index: 60; width: 268px; padding: 5px; border-radius: 11px; background: var(--menu-bg); color: var(--menu-fg); box-shadow: 0 0 0 1px var(--menu-ring), 0 14px 40px rgba(0,0,0,.35); font: 13px var(--ll-font); }
+.menu .mi { white-space: nowrap; height: 23px; display: flex; align-items: center; gap: 0; padding: 0 9px 0 6px; border-radius: 5px; }
+.menu .mi .ck { width: 18px; display: inline-grid; place-items: center; }
+.menu .mi .ck svg { width: 11px; height: 11px; }
+.menu .mi .sc { margin-left: auto; color: var(--menu-muted); font-size: 12.5px; }
+.menu .mi.hover { background: var(--menu-hover); color: #fff; }
+.menu .mi.hover .sc { color: rgba(255,255,255,.75); }
+.menu .mi.dis { color: var(--menu-muted); font-size: 12px; }
+.menu .sep { height: 1px; background: var(--menu-sep); margin: 5px 8px; }
+.mb-label.capturing { color: var(--ll-accent-strong); font-weight: 600; }
+.icon-sheet { display: flex; flex-wrap: wrap; gap: 14px; }
+.icon-card { display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; border-radius: 12px; background: var(--page-card); box-shadow: 0 0 0 1px var(--page-rule); }
+.icon-card .big { width: 64px; height: 64px; border-radius: 10px; display: grid; place-items: center; background: var(--desk-bar); color: var(--desk-bar-fg); box-shadow: inset 0 0 0 1px var(--page-rule); }
+.icon-card .big svg { width: 48px; height: 48px; }
+.icon-card .txt { font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.icon-card .txt span { color: var(--page-muted); font-size: 12px; }
+
+/* =========================================================== tokens + notes */
+.tok-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px 40px; }
+.tok-grid h3 { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.tbl-scroll { overflow-x: auto; }
+table.tok { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.tok td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--page-rule); vertical-align: middle; white-space: nowrap; }
+table.tok td:first-child { width: 22px; }
+table.tok .sw { width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--page-rule); background-image: linear-gradient(45deg, rgba(127,127,127,.25) 25%, transparent 25%, transparent 75%, rgba(127,127,127,.25) 75%), linear-gradient(45deg, rgba(127,127,127,.25) 25%, transparent 25%, transparent 75%, rgba(127,127,127,.25) 75%); background-size: 8px 8px; background-position: 0 0, 4px 4px; position: relative; overflow: hidden; }
+table.tok .sw i { position: absolute; inset: 0; }
+table.tok .nm { font-family: var(--ll-font-mono); font-size: 12px; }
+table.tok .val { font-family: var(--ll-font-mono); font-size: 11.5px; color: var(--page-muted); }
+.type-scale { display: flex; flex-direction: column; gap: 8px; }
+.type-scale div { display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--page-rule); padding-bottom: 8px; }
+.type-scale code { font-family: var(--ll-font-mono); font-size: 11.5px; color: var(--page-muted); width: 150px; flex: none; }
+.shape-row { display: flex; flex-wrap: wrap; gap: 16px; }
+.shape-row div { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 11px var(--ll-font-mono); color: var(--page-muted); }
+.shape-row b { width: 54px; height: 40px; background: var(--page-card); box-shadow: inset 0 0 0 1px var(--page-rule); }
+.note { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 40px; counter-reset: n; }
+.note li { list-style: none; padding: 14px 0; border-bottom: 1px solid var(--page-rule); font-size: 13.5px; color: var(--page-muted); }
+.note li b { color: var(--page-fg); font-weight: 600; display: block; margin-bottom: 2px; }
+.note ul { margin: 0; padding: 0; display: contents; }
+
+@media (max-width: 860px) {
+  .direction, .sec-head { grid-template-columns: minmax(0, 1fr); }
+  .actual { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ================================================================ header -->
+<header class="top">
+  <div class="top-row">
+    <div class="wordmark">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 6 25h20L16 3Z" fill="currentColor" opacity=".22"/><rect x="9" y="22" width="14" height="6" rx="2" fill="currentColor"/><circle cx="16" cy="5" r="2.6" fill="currentColor"/></svg>
+      <h1>Limelight <span>visual proposal</span></h1>
+    </div>
+    <div class="controls">
+      <span class="ctl-label">Appearance</span>
+      <div class="segctl" id="themeCtl" role="group" aria-label="Appearance">
+        <button type="button" data-theme-set="system" aria-pressed="true">System</button>
+        <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+      </div>
+      <span class="ctl-label">Accent</span>
+      <div class="segctl" id="accentCtl" role="group" aria-label="Accent">
+        <button type="button" data-accent-set="spot" aria-pressed="true"><span class="dot" style="background: var(--ov-spot)"></span>Follow-spot blue</button>
+        <button type="button" data-accent-set="amber" aria-pressed="false"><span class="dot" style="background: var(--ov-amber)"></span>Limelight amber</button>
+      </div>
+    </div>
+  </div>
+  <div class="direction">
+    <p class="thesis"><strong>Stage light.</strong> Every surface is quiet warm graphite (warm paper in light appearance) with hairline edges and a top inner highlight, so panels read as solid objects without needing desktop blur. A single blue follow-spot accent means only one thing: <strong>this is the window in the limelight, or this is on.</strong> Selection and keyboard cursors stay neutral; color is reserved for the stage.</p>
+    <div class="principles">
+      <p><b>Solid, not frosted.</b> No vibrancy is available, so surfaces are opaque with a 1 pt outer ring, a 1 pt inner edge and a soft drop shadow drawn inside the webview's own bounds.</p>
+      <p><b>One accent, one meaning.</b> Blue marks the highlighted window, layouts in the cycle, the current mode, captured keys. Everything else is greyscale.</p>
+      <p><b>Native type.</b> SF Pro for UI, SF Pro Rounded for window numbers, SF Mono only inside fake terminals. Key hints are compact caps: ⌘1, ↵, esc, ⇥.</p>
+    </div>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#search">Window search</a><a href="#radial">Layouts radial</a><a href="#reading">Reading badges and highlight</a><a href="#toasts">Toasts</a><a href="#flash">Focus flash</a><a href="#menubar">Menu bar</a><a href="#tokens">Tokens</a><a href="#differences">What will differ</a>
+  </nav>
+</header>
+
+<!-- ================================================================ 1. search -->
+<section class="sec" id="search">
+  <div class="sec-head">
+    <div><h2>Window search</h2><div class="shortcut"><span class="pk">Hyper</span><span class="pk">Space</span></div></div>
+    <p class="lede">Two panes: results on the left, a snapshot of the highlighted window on the right, big enough to tell five Ghostty terminals apart by what they are running. Type <b>gh</b> and the terminals rise to the top with the matched letters lit. The same panel handles reassigning windows after an app relaunch.</p>
+  </div>
+  <div class="demo-bar">
+    <div class="segctl" id="searchModeCtl" role="group" aria-label="Search mode">
+      <button type="button" data-smode="companion" aria-pressed="true">Add companion</button>
+      <button type="button" data-smode="reassign" aria-pressed="false">Reassign after relaunch</button>
+    </div>
+    <span class="try"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="3.5" width="13" height="9" rx="2"/><path d="M4 8h1M7 8h1M10 8h2"/></svg>Click the field and type <b>gh</b>. ↑ ↓ move, ⌃1–9 or ⌘1–9 pick, ↵ pick, esc close.</span>
+  </div>
+  <div class="stage-scroll">
+    <div class="desk" id="searchDesk" style="height: 700px">
+      <div class="menubar"><span class="app">Claude</span><span class="menus"><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span></span><span class="right"><span class="mb-item"><svg viewBox="0 0 16 16" fill="currentColor"><use href="#ic-reading"/></svg>Reading</span><span class="mb-item">Tue 20 Oct 16:12</span></span></div>
+      <div id="searchBack"></div>
+      <div class="search" id="search-panel" role="dialog" aria-label="Window search">
+        <div class="s-context" id="sContext"></div>
+        <div class="s-field">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+          <input id="sInput" type="text" autocomplete="off" spellcheck="false" placeholder="Search windows" aria-label="Search windows">
+          <span class="count" id="sCount"></span>
+        </div>
+        <div class="s-body">
+          <div class="s-list" id="sList" role="listbox" aria-label="Windows"></div>
+          <div class="s-preview">
+            <div class="shot-area" id="sShot"></div>
+            <div class="meta" id="sMeta"></div>
+          </div>
+        </div>
+        <div class="s-foot" id="sFoot"></div>
+      </div>
+      <div class="stage-note" id="sNote" hidden><p id="sNoteText"></p><button class="btn" type="button" id="sReopen">Reopen search</button></div>
+    </div>
+  </div>
+  <div class="caption"><b>Actual size</b><span>940 × 580 pt panel, shown at 1:1 over a crop of a 1920 × 1080 screen with a Claude window enlarged and a Ghostty companion below it.</span></div>
+  <div class="specs">
+    <div><dt>Surface</dt><dd><code>hs.webview</code>, borderless, <code>transparent(true)</code>, <code>allowTextEntry(true)</code> so it can become key and take typing. Level: modal panel.</dd></div>
+    <div><dt>Frame</dt><dd>940 × 580 pt panel inside a 1004 × 644 pt webview; the 32 pt transparent margin holds the CSS shadow. Centered horizontally on the focused window's screen, top at 16% of its height.</dd></div>
+    <div><dt>Startup</dt><dd>Created hidden at load and reused with <code>show()</code> / <code>hide()</code>, so opening never pays the 100–200 ms WebKit boot. Lua pushes rows with <code>evaluateJavaScript("ll.setRows(...)")</code> just before showing.</dd></div>
+    <div><dt>Keys</dt><dd>Handled in the page: typing filters, ↑ ↓, ⌘1–9, ↵, esc. The page posts <code>{highlight}</code>, <code>{pick}</code>, <code>{cancel}</code> through an <code>hs.webview.usercontent</code> handler; the 0.1 s chooser polling goes away. Focus returns to the previous window on close.</dd></div>
+    <div><dt>Row data</dt><dd>App icon from <code>hs.image.imageFromAppBundle(bundleID)</code> encoded once as a data URL; app name; title, or the monitor name with a display glyph when the title is empty; companion and cluster-number flags.</dd></div>
+    <div><dt>Preview</dt><dd>On highlight, Lua takes <code>window:snapshot()</code>, encodes it as JPEG at preview size and calls <code>ll.setPreview(id, url)</code>; cached per window while open. No snapshot (another Space, minimized, no Screen Recording permission): the fallback card.</dd></div>
+  </div>
+</section>
+
+<!-- ================================================================ 2. radial -->
+<section class="sec" id="radial">
+  <div class="sec-head">
+    <div><h2>Layouts radial</h2><div class="shortcut"><span class="pk">Hyper</span><span class="pk">L</span></div></div>
+    <p class="lede">The catalog sits on a dial around the window's title. Blue means in this window's cycle; the neutral ring is the keyboard cursor. The center shows the cycle in the order Hyper+N will step through it, and a thin ring at the edge counts down to auto-close.</p>
+  </div>
+  <div class="demo-bar">
+    <span class="try"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="3.5" width="13" height="9" rx="2"/><path d="M4 8h1M7 8h1M10 8h2"/></svg>Click the dial, then ← → or Q W move, space toggles, 1–5 toggle directly, ↵ or esc close. Idle 8 s closes it.</span>
+    <label class="check"><input type="checkbox" id="rHasComp" checked> Window has a companion</label>
+  </div>
+  <div class="stage-scroll">
+    <div class="desk" id="radialDesk" style="height: 640px" tabindex="0" aria-label="Layouts radial demo">
+      <div class="menubar"><span class="app">Claude</span><span class="menus"><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span></span><span class="right"><span class="mb-item"><svg viewBox="0 0 16 16" fill="currentColor"><use href="#ic-reading"/></svg>Reading</span><span class="mb-item">Tue 20 Oct 16:12</span></span></div>
+      <div id="radialBack"></div>
+      <div class="radial-host" id="radialHost">
+        <div class="radial" id="radialDial">
+          <svg class="idle" viewBox="0 0 460 460" aria-hidden="true"><circle id="rIdle" cx="230" cy="230" r="227"/></svg>
+          <div class="r-center" id="rCenter"></div>
+        </div>
+        <div class="r-hints"><span class="hint"><span class="kbd">←</span><span class="kbd">→</span> move</span><span class="hint"><span class="kbd">space</span> toggle</span><span class="hint"><span class="kbd">1–5</span> toggle</span><span class="hint"><span class="kbd">↵</span> done</span></div>
+      </div>
+      <div class="stage-note" id="rNote" hidden><p>Closed. The cycle is saved for this window.</p><button class="btn" type="button" id="rReopen">Reopen radial</button></div>
+      <span class="focus-hint">Click to send keys to this demo</span>
+    </div>
+  </div>
+  <div class="caption"><b>Actual size</b><span>460 pt dial. Layout labels come straight from <code>settings.stage.layouts</code>; "3/4" renders as a diagonal fraction through <code>font-variant-numeric</code>.</span></div>
+  <div class="specs">
+    <div><dt>Surface</dt><dd><code>hs.webview</code>, transparent, 520 × 560 pt (dial plus hint pill plus shadow margin). Preloaded hidden like the search.</dd></div>
+    <div><dt>Placement</dt><dd>Centered on the screen of the enlarged window, so it sits over the window it configures.</dd></div>
+    <div><dt>Keys</dt><dd>Stay on the existing <code>hs.hotkey.modal</code>; the webview is never key, so no focus juggling. Lua pushes <code>{cursor, selected, title, hasCompanion}</code> after every key; clicks on tiles post <code>{toggle: id}</code>.</dd></div>
+    <div><dt>Idle close</dt><dd>Lua's <code>hs.timer.delayed</code> still closes it; each push restarts the CSS ring so the countdown matches. A refused toggle (the cycle can never be empty) shakes the tile.</dd></div>
+    <div><dt>No companion</dt><dd>Side layouts stay toggleable but dim, and the center says they are skipped until a companion exists.</dd></div>
+  </div>
+</section>
+
+<!-- ================================================================ 3. reading -->
+<section class="sec" id="reading">
+  <div class="sec-head">
+    <div><h2>Reading badges and highlight</h2><div class="shortcut"><span class="pk">Hyper</span><span class="pk">W</span></div></div>
+    <p class="lede">Entering reading mode numbers every cluster window. The highlighted one is previewed at 60% with a blue outline and a larger blue badge, and the rest of the screen dims so the preview is the only lit thing. A pill at the bottom says plain keys are being captured, lists every number, and counts down to the timeout.</p>
+  </div>
+  <div class="demo-bar">
+    <span class="try"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="3.5" width="13" height="9" rx="2"/><path d="M4 8h1M7 8h1M10 8h2"/></svg>Click the screen, then Q W or ← → move, 1–6 jump, ↵ enlarge, esc leave.</span>
+    <label class="check"><input type="checkbox" id="rdDim" checked> Dim the rest of the screen</label>
+    <button class="btn" type="button" id="rdRestart">Enter reading mode again</button>
+  </div>
+  <div class="screen-wrap" id="readingWrap" tabindex="0" aria-label="Reading mode demo">
+    <div class="screen" id="readingScreen"></div>
+    <span class="focus-hint">Click to send keys to this demo</span>
+  </div>
+  <div class="caption"><b id="readingScale">Full screen, scaled</b><span>Badges, outline and pill are drawn at their true proportion to a 1920 × 1080 screen. The strip below shows them at 1:1 over a dark and a light window.</span><span id="readingState"></span></div>
+  <div class="actual">
+    <div class="on-dark"><span class="lab">1:1 on a dark window</span><div class="bg-lines"><i style="width:70%"></i><i style="width:92%"></i><i style="width:84%"></i><i style="width:60%"></i><i style="width:88%"></i><i style="width:76%"></i></div>
+      <div class="badge">2</div><div class="badge hi">3</div>
+    </div>
+    <div class="on-light"><span class="lab">1:1 on a light window</span><div class="bg-lines"><i style="width:70%"></i><i style="width:92%"></i><i style="width:84%"></i><i style="width:60%"></i><i style="width:88%"></i><i style="width:76%"></i></div>
+      <div class="badge">5</div><div class="capture" style="height:40px"><span class="dot"></span><b>Navigating</b><span class="nums"><i>1</i><i>2</i><i class="on">3</i><i>4</i></span><span class="keys"><span><span class="ok">↵</span>enlarge</span><span><span class="ok">esc</span></span></span></div>
+    </div>
+  </div>
+  <div class="specs">
+    <div><dt>Surface</dt><dd>One <code>hs.canvas</code> per cluster screen, full-screen, level <code>overlay</code>, no mouse callback so clicks pass through to the windows (click-to-confirm keeps using the existing watcher).</dd></div>
+    <div><dt>Badges</dt><dd>48 pt rounded rect (radius 13), fill <code>--ll-ov-fill</code>, 1 pt inner ring, element shadow (blur 18, y 6). Number in SF Pro Rounded Semibold 26. Top-center of each window, 20 pt below its top edge. The highlighted badge is 60 pt, blue, number 32.</dd></div>
+    <div><dt>Outline and dim</dt><dd>Outline: 1 pt black hairline plus a 3 pt blue stroke just outside the preview frame, plus a stroke with a blue shadow for the glow. Dim: four rectangles around the preview at 46% black. Badges that fall under the preview are skipped; the pill still lists them.</dd></div>
+    <div><dt>Capture pill</dt><dd>Part of the same canvas, bottom-center, 28 pt above the screen edge, so it never collides with the mode toast or the top-row badges. Countdown bar redrawn by a 4 Hz <code>hs.timer</code>. It is the required "keys are being captured" cue, together with the menu bar label.</dd></div>
+    <div><dt>Redraw</dt><dd><code>replaceElements</code> after each highlight move, once <code>setFrame</code> (duration 0) has returned, so the outline never trails a moving window.</dd></div>
+  </div>
+</section>
+
+<!-- ================================================================ 4. toasts -->
+<section class="sec" id="toasts">
+  <div class="sec-head">
+    <div><h2>Mode and info toasts</h2><div class="shortcut"><span class="pk">Hyper</span><span class="pk">W</span><span class="pk">Hyper</span><span class="pk">B</span></div></div>
+    <p class="lede">A mode switch shows both modes with the current one lit, so the toast reads as a switch, not a label. Info toasts are one line with a small glyph; the window-number glyph reuses the badge so "Bound as window 3" already looks like what you will see in reading mode.</p>
+  </div>
+  <div class="demo-bar">
+    <button class="btn" type="button" id="tMode">Switch mode</button>
+    <button class="btn" type="button" data-toast="bound">Bound as window 3</button>
+    <button class="btn" type="button" data-toast="unbound">Unbound</button>
+    <button class="btn" type="button" data-toast="nocomp">No companions on screen</button>
+    <button class="btn" type="button" data-toast="grid">Grid layout: nothing to save</button>
+  </div>
+  <div class="stage-scroll">
+    <div class="desk" style="height: 230px" id="toastDesk">
+      <div class="menubar"><span class="app">Ghostty</span><span class="menus"><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span></span><span class="right"><span class="mb-item" id="toastMb"><svg viewBox="0 0 16 16" fill="currentColor"><use href="#ic-reading"/></svg>Reading</span><span class="mb-item">Tue 20 Oct 16:12</span></span></div>
+      <div id="toastBack"></div>
+      <div class="toast-slot" id="toastSlot"></div>
+    </div>
+  </div>
+  <div class="gallery" id="toastGallery" aria-label="All toast variants"></div>
+  <div class="caption"><b>All variants at rest</b><span>Mode toast 0.8 s, info toasts 1.4 s. Fade in 120 ms, out 180 ms, alpha only (no slide), which is exactly what a canvas can do.</span></div>
+  <div class="specs">
+    <div><dt>Surface</dt><dd><code>hs.canvas</code>, one reused instance, replacing <code>hs.alert</code>. Instant to show, no WebKit.</dd></div>
+    <div><dt>Placement</dt><dd>Top-center of the focused window's screen, 10 pt under the menu bar (<code>toast.position = "top"</code>); bottom variant 80 pt above the Dock.</dd></div>
+    <div><dt>Look</dt><dd>Rounded rect radius 14 (mode) or 12 (info), <code>--ll-surface</code> fill, 1 pt ring, element shadow. Glyphs are template PNGs shipped in the Spoon. Palette picked from <code>hs.host.interfaceStyle()</code> when shown.</dd></div>
+    <div><dt>Timing</dt><dd><code>canvas:show(0.12)</code>, <code>hs.timer.doAfter</code>, <code>canvas:hide(0.18)</code>. A new toast replaces the current one without fading.</dd></div>
+  </div>
+</section>
+
+<!-- ================================================================ 5. focus flash -->
+<section class="sec" id="flash">
+  <div class="sec-head">
+    <div><h2>Focus flash</h2><div class="shortcut"><span class="pk">Hyper</span><span class="pk">Tab</span></div></div>
+    <p class="lede">The window that receives focus gets a blue outline for about half a second, drawn inside its frame so it never bleeds onto the companion next to it, with a small chip saying where you are in the ring.</p>
+  </div>
+  <div class="demo-bar">
+    <button class="btn" type="button" id="fGo">Hyper Tab</button>
+    <span class="try">Or click the screen and press ⇥.</span>
+    <label class="check"><input type="checkbox" id="fHold"> Hold the outline to inspect it</label>
+  </div>
+  <div class="screen-wrap" id="flashWrap" tabindex="0" aria-label="Focus flash demo">
+    <div class="screen" id="flashScreen"></div>
+    <span class="focus-hint">Click to send keys to this demo</span>
+  </div>
+  <div class="caption"><b>Full screen, scaled</b><span>Claude enlarged with the 3/4 + 1/4 below layout and two Ghostty companions sharing the bottom quarter.</span></div>
+  <div class="specs">
+    <div><dt>Surface</dt><dd><code>hs.canvas</code> sized to the window frame, level <code>overlay</code>, click-through.</dd></div>
+    <div><dt>Look</dt><dd>1 pt black hairline plus a 3 pt blue stroke inset 1 pt, radius 12. Inner glow from two extra strokes at 30% and 12% alpha. Chip 16 pt from the top: "2 of 3" in blue, then the window title.</dd></div>
+    <div><dt>Timing</dt><dd><code>show(0.05)</code>, hold 0.3 s, <code>hide(0.3)</code>. Pressing again restarts on the next window.</dd></div>
+  </div>
+</section>
+
+<!-- ================================================================ 6. menu bar -->
+<section class="sec" id="menubar">
+  <div class="sec-head">
+    <div><h2>Menu bar item</h2></div>
+    <p class="lede">A template icon that changes with the mode plus a short label. The label turns blue only while plain keys are being captured, which is the moment typing would not reach your apps. The dropdown stays native; only its items are ours.</p>
+  </div>
+  <div class="demo-bar">
+    <div class="segctl" id="mbStateCtl" role="group" aria-label="Menu bar state">
+      <button type="button" data-mb="layout" aria-pressed="false">Layout</button>
+      <button type="button" data-mb="reading" aria-pressed="true">Reading</button>
+      <button type="button" data-mb="nav" aria-pressed="false">Reading, keys captured</button>
+    </div>
+    <span class="try">Click the item to open or close the menu.</span>
+  </div>
+  <div class="stage-scroll">
+    <div class="desk" style="height: 300px" id="mbDesk">
+      <div class="menubar"><span class="app">Ghostty</span><span class="menus"><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span></span>
+        <span class="right">
+          <span class="mb-item open" id="mbItem" role="button" tabindex="0" aria-haspopup="menu" style="cursor:default"><svg viewBox="0 0 16 16" fill="currentColor" id="mbIcon"><use href="#ic-reading"/></svg><span class="mb-label" id="mbLabel">Reading</span></span>
+          <span class="mb-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 6.5a9 9 0 0 1 12 0M4.2 9a5.6 5.6 0 0 1 7.6 0"/><circle cx="8" cy="11.6" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+          <span class="mb-item"><svg viewBox="0 0 22 16" style="width:22px" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="4" width="17" height="8" rx="2.4"/><rect x="3.2" y="5.7" width="11" height="4.6" rx="1.2" fill="currentColor" stroke="none"/><path d="M20 7v2" stroke-linecap="round"/></svg></span>
+          <span class="mb-item">Tue 20 Oct 16:12</span>
+        </span>
+      </div>
+      <div id="mbBack"></div>
+      <div class="menu" id="mbMenu" role="menu"></div>
+    </div>
+  </div>
+  <div class="icon-sheet">
+    <div class="icon-card"><div class="big"><svg viewBox="0 0 16 16" fill="currentColor"><use href="#ic-layout"/></svg></div><div class="txt">Layout mode<span>Window snapped to the left half</span></div></div>
+    <div class="icon-card"><div class="big"><svg viewBox="0 0 16 16" fill="currentColor"><use href="#ic-reading"/></svg></div><div class="txt">Reading mode<span>One window lifted over the others</span></div></div>
+    <div class="icon-card"><div class="big"><svg viewBox="0 0 16 16" fill="currentColor"><use href="#ic-nav"/></svg></div><div class="txt">Keys captured<span>Reading icon plus a dot; label in blue</span></div></div>
+  </div>
+  <div class="caption"><b>Icons at 4×</b><span>16 × 16 pt template images (black plus alpha) so macOS tints them for light, dark and the highlighted state.</span></div>
+  <div class="specs">
+    <div><dt>Surface</dt><dd><code>hs.menubar</code>: <code>setIcon(image, true)</code> with one template PNG or PDF per state, and <code>setTitle(hs.styledtext)</code> for the label.</dd></div>
+    <div><dt>Label</dt><dd>System menu bar font. Plain label color, except "Navigating" in <code>--ll-accent-strong</code> while the key-capture state is active. A setting can hide the label and keep the icon only.</dd></div>
+    <div><dt>Menu</dt><dd>Native NSMenu from <code>setMenu</code>. A disabled first line gives status (mode, bound windows, screen). Checkmarks mark the mode. Shortcut text is shown only where the item has a real key equivalent.</dd></div>
+  </div>
+</section>
+
+<!-- ================================================================ tokens -->
+<section class="sec" id="tokens">
+  <div class="sec-head">
+    <div><h2>Tokens</h2></div>
+    <p class="lede">The values below are read live from this page, so they follow the appearance and accent toggles. The <code>--ll-*</code> names are meant to be pasted into the real webview CSS; the canvas column gives the same colors as <code>hs.canvas</code> color tables.</p>
+  </div>
+  <div class="tok-grid">
+    <div><h3>Component colors (webview)</h3><div class="tbl-scroll"><table class="tok" id="tokColors"></table></div></div>
+    <div><h3>Overlay colors (canvas, both appearances)</h3><div class="tbl-scroll"><table class="tok" id="tokOverlay"></table></div>
+      <h3 style="margin-top:28px">Type scale</h3>
+      <div class="type-scale">
+        <div><code>--ll-text-xl 17 / 400</code><span style="font-size:17px">Search windows</span></div>
+        <div><code>--ll-text-lg 15 / 600</code><span style="font-size:15px;font-weight:600">~/api — npm run dev</span></div>
+        <div><code>--ll-text-md 13 / 500</code><span style="font-size:13px;font-weight:500">Spec review: window recovery</span></div>
+        <div><code>--ll-text-sm 12 / 400</code><span style="font-size:12px;color:var(--page-muted)">Ghostty · 2 of 5 · Studio Display</span></div>
+        <div><code>--ll-text-xs 11 / 500</code><span style="font-size:11px;font-weight:500;color:var(--page-muted)">↵ Add as companion</span></div>
+        <div><code>--ll-text-badge 26 rounded</code><span style="font:600 26px var(--ll-font-rounded)">1 2 3 4 5 6</span></div>
+      </div>
+      <h3 style="margin-top:28px">Radii and spacing</h3>
+      <div class="shape-row">
+        <div><b style="border-radius:16px"></b>panel 16</div>
+        <div><b style="border-radius:12px"></b>window 12</div>
+        <div><b style="border-radius:10px"></b>inner 10</div>
+        <div><b style="border-radius:8px"></b>row 8</div>
+        <div><b style="border-radius:5px;width:30px;height:20px"></b>key 5</div>
+        <div><b style="border-radius:13px;width:48px;height:48px"></b>badge 13</div>
+      </div>
+      <p style="margin-top:14px;font-size:12.5px;color:var(--page-muted)">Spacing steps <code>--ll-space-1…8</code>: 4, 8, 12, 16, 20, 24, 32 pt. Rows 48 pt, field 54 pt, footer 36 pt.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ differences -->
+<section class="sec" id="differences">
+  <div class="sec-head">
+    <div><h2>What will differ in the real thing</h2></div>
+    <p class="lede">Everything above avoids effects Hammerspoon cannot reproduce. These are the remaining gaps.</p>
+  </div>
+  <ol class="note">
+    <li><b>Shadows need a margin.</b> CSS shadows only render inside the webview's frame, so the panels sit in a 32 pt transparent margin. Clicks in that margin land on the webview; the page treats them as "close".</li>
+    <li><b>Snapshots are static and can lag.</b> Each preview is a capture taken when the row is highlighted. The first one for a window can take roughly 50–150 ms; afterwards it comes from the cache. Live terminal output does not update while the panel is open.</li>
+    <li><b>Some windows have no snapshot.</b> Minimized windows, windows on another Space, or a missing Screen Recording permission show the fallback card (app icon, title, reason), as the Obsidian row does here.</li>
+    <li><b>Canvas fades are alpha only.</b> No scale, slide or spring on badges, toasts or the flash. The demos here already use alpha only, so what you see is what you get.</li>
+    <li><b>Window moves jump.</b> The 60% preview and the enlarge happen in one frame through the Accessibility API; the outline is drawn right after the move.</li>
+    <li><b>Rounded numbers need the font.</b> Canvases address fonts by name: badge digits use SF Pro Rounded if Apple's SF Pro fonts are installed, otherwise SF Pro Semibold. Webviews get <code>ui-rounded</code> for free.</li>
+    <li><b>Window corners vary.</b> Apps and macOS versions use different corner radii; the outline uses a fixed 12 pt radius (configurable), so it can sit a little off a window's real corner.</li>
+    <li><b>The menu is macOS's.</b> Its material, highlight color and spacing come from the system. Hyper shortcuts cannot be right-aligned like native key equivalents.</li>
+    <li><b>Appearance switching.</b> Webviews follow light and dark through <code>prefers-color-scheme</code>; canvases (toasts) must be redrawn when <code>AppleInterfaceThemeChangedNotification</code> fires.</li>
+    <li><b>In this page only.</b> Browsers keep ⌘1–9 for tab switching, so the search demo also accepts ⌃1–9. The real panel is key, so ⌘1–9 works there.</li>
+  </ol>
+</section>
+
+</div>
+
+<!-- shared icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="ic-layout"><path fill-rule="evenodd" d="M3.5 2h9A2.5 2.5 0 0 1 15 4.5v7a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 11.5v-7A2.5 2.5 0 0 1 3.5 2Zm0 1.3c-.66 0-1.2.54-1.2 1.2v7c0 .66.54 1.2 1.2 1.2h9c.66 0 1.2-.54 1.2-1.2v-7c0-.66-.54-1.2-1.2-1.2h-9Z"/><rect x="3.4" y="4.4" width="4.4" height="7.2" rx="1"/></g>
+    <g id="ic-reading"><path fill-rule="evenodd" d="M3.5 2h9A2.5 2.5 0 0 1 15 4.5v7a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 11.5v-7A2.5 2.5 0 0 1 3.5 2Zm0 1.3c-.66 0-1.2.54-1.2 1.2v7c0 .66.54 1.2 1.2 1.2h9c.66 0 1.2-.54 1.2-1.2v-7c0-.66-.54-1.2-1.2-1.2h-9Z"/><rect x="4.6" y="5.2" width="6.8" height="5.6" rx="1.1"/><rect x="3.3" y="4.2" width="1.6" height="1.6" rx=".5" opacity=".55"/><rect x="11.1" y="10.2" width="1.6" height="1.6" rx=".5" opacity=".55"/></g>
+    <g id="ic-nav"><path fill-rule="evenodd" d="M3.5 2h6.2a3.6 3.6 0 0 0-.2 1.3H3.5c-.66 0-1.2.54-1.2 1.2v7c0 .66.54 1.2 1.2 1.2h9c.66 0 1.2-.54 1.2-1.2V7.3c.47-.13.9-.36 1.3-.66v4.86A2.5 2.5 0 0 1 12.5 14h-9A2.5 2.5 0 0 1 1 11.5v-7A2.5 2.5 0 0 1 3.5 2Z"/><rect x="4.6" y="5.2" width="6.8" height="5.6" rx="1.1"/><circle cx="13.2" cy="3.4" r="2.2"/></g>
+  </defs>
+</svg>
+
+<script>
+(function () {
+  "use strict";
+  const root = document.documentElement;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  /* ------------------------------------------------------------ theme + accent */
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function setTheme(t) {
+    if (t === "system") delete root.dataset.theme; else root.dataset.theme = t;
+    $$("#themeCtl button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === t)));
+    store("ll-theme", t); renderTokens();
+  }
+  function setAccent(a) {
+    if (a === "spot") delete root.dataset.accent; else root.dataset.accent = a;
+    $$("#accentCtl button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.accentSet === a)));
+    store("ll-accent", a); renderTokens();
+  }
+  $$("#themeCtl button").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.themeSet)));
+  $$("#accentCtl button").forEach((b) => b.addEventListener("click", () => setAccent(b.dataset.accentSet)));
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderTokens());
+
+  /* ------------------------------------------------------------ app icons */
+  const ICON_SVG = {
+    Ghostty: '<svg viewBox="0 0 24 24"><path d="M6 19V11a6 6 0 0 1 12 0v8l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4z" fill="#fff"/><circle cx="10" cy="11.5" r="1.2" fill="#1b1e25"/><circle cx="14" cy="11.5" r="1.2" fill="#1b1e25"/></svg>',
+    Claude: '<svg viewBox="0 0 24 24"><g stroke="#fff" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14M7.1 7.1l9.8 9.8M16.9 7.1l-9.8 9.8"/></g></svg>',
+    Safari: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M15.6 8.4 13 13l-4.6 2.6L11 11z" fill="#fff"/></svg>',
+    Zed: '<svg viewBox="0 0 24 24"><path d="M7 7h10L7 17h10" fill="none" stroke="#fff" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+    Obsidian: '<svg viewBox="0 0 24 24"><path d="M12 3.8l5.2 5-2 10.4-6.2-1-3-6.4z" fill="#fff" opacity=".92"/></svg>',
+    Finder: '<svg viewBox="0 0 24 24"><path d="M9 8.5v3M15 8.5v3" stroke="#0b3a66" stroke-width="1.7" stroke-linecap="round"/><path d="M7.5 15q4.5 3 9 0" stroke="#0b3a66" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>',
+  };
+  const appIcon = (app, size) => `<span class="ai ai-${app.toLowerCase()}" style="width:${size}px;height:${size}px">${ICON_SVG[app] || ""}</span>`;
+  const TL = (on) => `<span class="tl${on ? " on" : ""}"><i></i><i></i><i></i></span>`;
+
+  /* ------------------------------------------------------------ fake window content */
+  const t = (s) => s.replace(/\{(\w+)\}/g, '<span class="$1">').replace(/\{\/\}/g, "</span>");
+  const TERM = {
+    dev: [
+      "{d}~/api{/} {g}main{/} {m}❯{/} npm run dev", "", "{d}> api@2.3.0 dev{/}", "{d}> vite --port 5173{/}", "",
+      "  {g}VITE v5.4.2{/}  ready in {w}412 ms{/}", "", "  {g}➜{/}  Local:   {c}http://localhost:5173/{/}", "  {d}➜  Network: use --host to expose{/}", "",
+      "{d}16:02:11{/} {b}[api]{/} GET  /health {g}200{/} 3ms", "{d}16:02:14{/} {b}[api]{/} POST /sessions {g}201{/} 41ms",
+      "{d}16:02:19{/} {b}[api]{/} GET  /windows?screen=2 {g}200{/} 12ms", "{d}16:02:27{/} {y}[hmr]{/} update {c}/src/picker.ts{/}",
+      "{d}16:02:31{/} {b}[api]{/} GET  /windows/12/snapshot {r}404{/} 2ms", "{d}16:02:33{/} {b}[api]{/} GET  /windows/12/snapshot {g}200{/} 88ms",
+      "{d}16:02:40{/} {y}[hmr]{/} update {c}/src/radial.ts{/}", "{d}16:02:41{/} {b}[api]{/} GET  /health {g}200{/} 2ms",
+    ],
+    git: [
+      "{d}~/limelight{/} {g}main{/} {m}❯{/} git log --oneline --graph -14",
+      "* {y}a41c9e2{/} {c}(HEAD -> main){/} radial: toggle layouts with 1-5", "* {y}7f03b11{/} picker: snapshot preview below the chooser",
+      "* {y}c2d87a0{/} reading: Hyper+Tab cycles focus on stage", "* {y}e19b4f3{/} stage: companions share the side area",
+      "*   {y}5a0c6de{/} Merge branch {g}'feature/recovery'{/}", "{r}|{/}{g}\\{/}  ", "{r}|{/} * {y}0be7731{/} recovery: reassign slots one by one",
+      "{r}|{/} * {y}91fe2c4{/} recovery: auto-match by app count", "* {g}|{/} {y}3c4410a{/} settings: keypad numbers everywhere",
+      "{g}|/{/}  ", "* {y}d7e2a19{/} clusters: grid layout by binding order", "* {y}64b0f8e{/} ui: mode toast and menu bar title",
+      "* {y}1a9c3d2{/} layout: Move+4/6 cycles 1/2, 1/3, 2/3", "* {y}0f1e2d3{/} Initial prototype",
+      "{d}~/limelight{/} {g}main{/} {m}❯{/} {span class=cur} {/}",
+    ],
+    ssh: [
+      "{g}pascual@prod-db-01{/}:{b}~{/}$ uptime", " 16:04:51 up 41 days,  3:12,  1 user,  load average: 0.42, 0.38, 0.35",
+      "{g}pascual@prod-db-01{/}:{b}~{/}$ df -h /var/lib/postgresql", "Filesystem      Size  Used Avail Use% Mounted on",
+      "/dev/nvme1n1    1.8T  1.1T  640G  {y}64%{/} /var/lib/postgresql", "{g}pascual@prod-db-01{/}:{b}~{/}$ tail -n 5 /var/log/postgresql/main.log",
+      "{d}16:00:02 UTC{/} LOG:  checkpoint starting: time", "{d}16:02:11 UTC{/} LOG:  checkpoint complete: wrote 1832 buffers",
+      "{d}16:03:40 UTC{/} {y}WARNING{/}:  autovacuum: table \"events\" is large", "{d}16:04:12 UTC{/} LOG:  connection authorized: user=api",
+      "{d}16:04:30 UTC{/} LOG:  duration: 1204.551 ms  statement: SELECT …", "{g}pascual@prod-db-01{/}:{b}~{/}$ ",
+    ],
+    agent: [
+      " {m}✻{/} Working in {w}~/limelight{/}", "", " {d}>{/} Replace the hs.chooser picker with a webview", "",
+      " {g}●{/} Read({c}Limelight.spoon/limelight/picker.lua{/})", "   {d}⎿  Read 113 lines{/}",
+      " {g}●{/} Read({c}Limelight.spoon/limelight/reading.lua{/})", "   {d}⎿  Read 392 lines{/}",
+      " {g}●{/} Update({c}Limelight.spoon/limelight/picker.lua{/})", "   {d}⎿  {/}{g}+42{/} {r}-61{/}",
+      " {y}●{/} Running the picker against 12 windows…", "", " {d}╭──────────────────────────────────────────╮{/}", " {d}│{/} >                                        {d}│{/}", " {d}╰──────────────────────────────────────────╯{/}",
+    ],
+    nvim: [
+      "{n}38{/} {k}local{/} function {f}toggleAt{/}(index)", "{n}39{/}   {k}local{/} layout = current.layouts[index]", "{n}40{/}   {k}if not{/} layout {k}then return end{/}",
+      "{n}41{/}   current.cursor = index", "{n}42{/}   {f}toggle{/}(layout.id)", "{n}43{/}   {f}redraw{/}()", "{n}44{/} {k}end{/}", "{n}45{/}",
+      "{n}46{/} {k}local{/} function {f}move{/}(delta)", "{n}47{/}   current.cursor = (current.cursor - {u}1{/} + delta) % #current.layouts + {u}1{/}",
+      "{n}48{/}   {f}redraw{/}()", "{n}49{/} {k}end{/}", "{n}50{/}", "{n}51{/} {cm}-- items run clockwise{/}", "{n}52{/} {k}function{/} radial.{f}setup{/}(config)",
+      "{st}{md}NORMAL{/}  radial.lua   lua   47:21{/}",
+    ],
+  };
+  // nvim lines use their own classes inside .term
+  function termBody(kind) {
+    let lines = TERM[kind].map((l) => t(l.replace("{span class=cur} {/}", "{cur} {/}")));
+    if (kind === "nvim") lines = lines.map((l) => l.replace(/class="n"/g, 'class="d"').replace(/class="k"/g, 'class="m"').replace(/class="f"/g, 'class="b"').replace(/class="u"/g, 'class="y"').replace(/class="cm"/g, 'class="d"'));
+    return lines.join("\n");
+  }
+  const CLAUDE = {
+    spec: { side: 4, user: "Review §4 recovery: what happens when the count per app does not match?", reply: ["If the cluster had four Claude windows and only three are open, auto-match cannot tell which slot is missing, so the reassign flow should run.", "Walk the empty slots one at a time and filter the picker to that app. Escape skips a slot; “Remove this slot” unbinds it and the grid reflows.", "One open point remains: whether auto-match runs silently when an app relaunches, or only when you enter reading mode again."] },
+    canvas: { side: 2, user: "Badges over other windows: webview or hs.canvas?", reply: ["Canvas. The badges never take input and must appear in the same frame as the window move, and a canvas draws instantly without booting WebKit.", "Keep webviews for the two panels that need text input or rich layout: the window search and the layouts radial."] },
+    week: { side: 6, user: "Plan the week around the Limelight prototype.", reply: ["Monday: replace the chooser with the webview picker. Tuesday: the radial in a webview. Wednesday: canvas overlays and toasts.", "Thursday and Friday: use it for real work and write down which open points from §9 got answered."] },
+    keys: { side: 1, user: "How do I stop the navigation state from eating my typing?", reply: ["Keep it short-lived: leave it on Enter, Esc, a click, or after eight idle seconds.", "Make the capture visible. The pill at the bottom of the screen and the menu bar label both say “Navigating” while plain keys are intercepted."] },
+    blank: { greet: true },
+    release: { side: 3, user: "Draft the release checklist for 0.2.", reply: ["1. Bump the Spoon version and CHANGELOG. 2. Run install.sh on a clean account. 3. Check Accessibility and Screen Recording prompts.", "4. Verify keypad bindings on the external keyboard. 5. Tag and publish the zip."] },
+  };
+  function claudeBody(key, title, focused) {
+    const c = CLAUDE[key];
+    const side = '<div class="cl-side">' + Array.from({ length: 9 }, (_, i) => `<i class="${i === (c.side || 0) ? "on" : ""}" style="width:${55 + ((i * 37) % 40)}%"></i>`).join("") + "</div>";
+    const thread = c.greet
+      ? '<div class="cl-greet">How can I help you this afternoon?<small>New chat</small></div>'
+      : `<div class="cl-thread"><div class="cl-user">${esc(c.user)}</div><div class="cl-reply">${c.reply.map((p) => `<p>${esc(p)}</p>`).join("")}</div></div>`;
+    return `<div class="cl-top">${TL(focused)}<span class="sp"></span><span class="t">${esc(title)}</span></div><div class="cl-body">${side}<div class="cl-main">${thread}<div class="cl-input">Reply to Claude…</div></div></div>`;
+  }
+  function windowInner(w, focused) {
+    if (w.app === "Ghostty") return `<div class="bar">${TL(focused)}<span class="t">${esc(w.title)}</span><span></span></div><pre class="term">${termBody(w.term)}</pre>`;
+    if (w.app === "Claude") return claudeBody(w.chat, w.title, focused);
+    if (w.app === "Safari") return `<div class="br-bar">${TL(focused)}<div class="br-url">hammerspoon.org/docs/hs.webview.html</div></div><div class="br-page"><h4>hs.webview</h4><p>Display web content in a window from Hammerspoon. Webviews can be transparent, borderless and able to accept keyboard focus with <code>allowTextEntry</code>.</p><div class="api">hs.webview.new(rect, [preferences], [userContentController])<br>hs.webview:transparent([value])<br>hs.webview:allowTextEntry([value])<br>hs.webview:evaluateJavaScript(script, [callback])<br>hs.webview:windowStyle(mask)</div><p>Messages from the page reach Lua through <code>hs.webview.usercontent</code> and <code>window.webkit.messageHandlers</code>.</p></div>`;
+    if (w.app === "Zed") return `<div class="ed-bar">${TL(focused)}<span class="ed-tab on">picker.lua</span><span class="ed-tab">radial.lua</span><span class="ed-tab">ui.lua</span></div><pre class="ed-code">${[
+      '<span class="n">61</span><span class="cm">-- What a row says about a window, and what typing matches against.</span>',
+      '<span class="n">62</span><span class="k">function</span> picker.<span class="f">label</span>(window)',
+      '<span class="n">63</span>  <span class="k">local</span> title = window:<span class="f">title</span>()',
+      '<span class="n">64</span>  <span class="k">return</span> title ~= <span class="s">""</span> <span class="k">and</span> title <span class="k">or</span> window:<span class="f">screen</span>():<span class="f">name</span>()',
+      '<span class="n">65</span><span class="k">end</span>', '<span class="n">66</span>',
+      '<span class="n">67</span><span class="k">function</span> picker.<span class="f">show</span>(options)',
+      '<span class="n">68</span>  webview:<span class="f">evaluateJavaScript</span>(<span class="s">"ll.setRows("</span> .. json .. <span class="s">")"</span>)',
+      '<span class="n">69</span>  webview:<span class="f">show</span>():<span class="f">bringToFront</span>(<span class="k">true</span>)',
+      '<span class="n">70</span>  webview:<span class="f">hswindow</span>():<span class="f">focus</span>()', '<span class="n">71</span><span class="k">end</span>'].join("\n")}</pre>`;
+    if (w.app === "Finder") return `<div class="fi-bar">${TL(focused)}</div><div class="fi-body"><div class="fi-side"><span>Recents</span><span>Applications</span><span>Desktop</span><span>Documents</span><span>Downloads</span></div><div class="fi-grid">${["Projects", "limelight", "Screenshots", "Spoons", "Notes", "Archive"].map((n) => `<span><i></i>${n}</span>`).join("")}</div></div>`;
+    return "";
+  }
+  const kindClass = (app) => ({ Ghostty: "fw-term", Claude: "fw-claude", Safari: "fw-browser", Zed: "fw-editor", Finder: "fw-finder" }[app] || "fw-finder");
+  function windowEl(w, style, focused, extra) {
+    return `<div class="fw ${kindClass(w.app)} ${extra || ""}" style="${style}">${windowInner(w, focused)}</div>`;
+  }
+
+  /* ------------------------------------------------------------ window data */
+  const READER = { id: 0, app: "Claude", title: "Spec review: window recovery", chat: "spec", w: 1440, h: 820 };
+  const WINDOWS = [
+    { id: 1, app: "Ghostty", title: "~/limelight — nvim radial.lua", term: "nvim", screen: "Studio Display", w: 640, h: 527 },
+    { id: 2, app: "Ghostty", title: "~/api — npm run dev", term: "dev", screen: "Studio Display", w: 640, h: 527, cluster: 5 },
+    { id: 3, app: "Ghostty", title: "~/limelight — git log", term: "git", screen: "Studio Display", w: 960, h: 528, companion: true },
+    { id: 4, app: "Ghostty", title: "pascual@prod-db-01: ~", term: "ssh", screen: "LG UltraFine", w: 760, h: 480 },
+    { id: 5, app: "Ghostty", title: "claude — ~/limelight", term: "agent", screen: "Studio Display", w: 640, h: 527, cluster: 6 },
+    { id: 6, app: "Claude", title: "Webview vs canvas for overlays", chat: "canvas", screen: "Studio Display", w: 640, h: 527, cluster: 2 },
+    { id: 7, app: "Claude", title: "Weekly planning", chat: "week", screen: "Studio Display", w: 640, h: 527, cluster: 3 },
+    { id: 8, app: "Claude", title: "Hammerspoon key capture", chat: "keys", screen: "Studio Display", w: 640, h: 527, cluster: 4 },
+    { id: 9, app: "Safari", title: "hs.webview — Hammerspoon docs", screen: "LG UltraFine", w: 1100, h: 760 },
+    { id: 10, app: "Zed", title: "picker.lua — limelight", screen: "LG UltraFine", w: 1000, h: 680 },
+    { id: 11, app: "Obsidian", title: "Limelight ideas", screen: "LG UltraFine", w: 900, h: 700, noSnapshot: true },
+    { id: 12, app: "Finder", title: "", screen: "Studio Display", w: 820, h: 520 },
+  ];
+  const REASSIGN_SLOTS = ["Weekly planning", "Webview vs canvas for overlays", "Release checklist"];
+  const RELAUNCHED = [
+    { id: 101, app: "Claude", title: "New chat", chat: "blank", screen: "Studio Display", w: 640, h: 527 },
+    { id: 102, app: "Claude", title: "New chat", chat: "release", screen: "Studio Display", w: 640, h: 527 },
+    { id: 103, app: "Claude", title: "Weekly planning — draft 2", chat: "week", screen: "Studio Display", w: 640, h: 527 },
+    { id: 104, app: "Claude", title: "Webview vs canvas for overlays", chat: "canvas", screen: "Studio Display", w: 640, h: 527 },
+  ];
+
+  /* ------------------------------------------------------------ search demo */
+  const S = { mode: "companion", sel: 0, rows: [], slot: 0, used: new Set(), shotCache: new Map() };
+  const sInput = $("#sInput"), sList = $("#sList"), sShot = $("#sShot"), sMeta = $("#sMeta"), sFoot = $("#sFoot"), sPanel = $("#search-panel");
+  const MONITOR_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2.5" width="13" height="8.5" rx="1.5"/><path d="M6 13.5h4M8 11v2.5"/></svg>';
+  const label = (w) => w.title || w.screen;
+
+  function subseq(q, s) {
+    const lower = s.toLowerCase(); const idx = []; let from = 0, score = 0, prev = -2;
+    for (const ch of q) {
+      const i = lower.indexOf(ch, from);
+      if (i < 0) return null;
+      if (i === 0 || /[\s\-—~/:.]/.test(s[i - 1])) score += 8;
+      if (i === prev + 1) score += 5;
+      score -= Math.min(i - from, 6) * 0.5;
+      idx.push(i); prev = i; from = i + 1;
+    }
+    return { idx, score };
+  }
+  function matchWindow(q, w) {
+    if (!q) return { score: 0, app: [], title: [] };
+    const a = subseq(q, w.app);
+    if (a) return { score: a.score + 20, app: a.idx, title: [] };
+    const tt = subseq(q, label(w));
+    if (tt) return { score: tt.score, app: [], title: tt.idx };
+    const both = subseq(q, w.app + " " + label(w));
+    if (!both) return null;
+    const n = w.app.length + 1;
+    return { score: both.score - 10, app: both.idx.filter((i) => i < n - 1), title: both.idx.filter((i) => i >= n).map((i) => i - n) };
+  }
+  const hl = (s, idx) => { const set = new Set(idx); let out = ""; for (let i = 0; i < s.length; i++) out += set.has(i) ? `<mark>${esc(s[i])}</mark>` : esc(s[i]); return out; };
+
+  function sourceWindows() { return S.mode === "companion" ? WINDOWS : RELAUNCHED.filter((w) => !S.used.has(w.id)); }
+  function sameAppPosition(w) {
+    const same = sourceWindows().filter((x) => x.app === w.app);
+    return same.length > 1 ? `${same.indexOf(w) + 1} of ${same.length}` : "";
+  }
+  function filter() {
+    const q = sInput.value.trim().toLowerCase().replace(/\s+/g, "");
+    const out = [];
+    sourceWindows().forEach((w, order) => { const m = matchWindow(q, w); if (m) out.push({ w, m, order }); });
+    out.sort((a, b) => b.m.score - a.m.score || a.order - b.order);
+    if (S.mode === "reassign") out.push({ remove: true });
+    S.rows = out; S.sel = Math.min(S.sel, Math.max(0, out.length - 1));
+  }
+  function renderContext() {
+    const ctx = $("#sContext");
+    if (S.mode === "companion") {
+      ctx.innerHTML = `<span>Companion for</span><span class="ctx-title">${appIcon("Claude", 16)}${esc(READER.title)}</span>`;
+      sInput.placeholder = "Search windows";
+    } else {
+      const n = REASSIGN_SLOTS.length;
+      const dots = REASSIGN_SLOTS.map((_, i) => `<i class="${i < S.slot ? "done" : i === S.slot ? "on" : ""}"></i>`).join("");
+      ctx.innerHTML = `<span>Window was <span class="q">“${esc(REASSIGN_SLOTS[S.slot])}”</span> (${S.slot + 1} of ${n}): pick it again</span><span class="steps" aria-label="Slot ${S.slot + 1} of ${n}">${dots}</span>`;
+      sInput.placeholder = "Search Claude windows";
+    }
+  }
+  function rowHTML(r, i) {
+    if (r.remove) {
+      return `<div class="s-sep"></div><div class="row remove${i === S.sel ? " sel" : ""}" data-i="${i}" role="option" aria-selected="${i === S.sel}"><span class="ri"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M5.2 8h5.6"/></svg></span><span class="tx"><span class="t1">Remove this slot</span><span class="t2">Unbind it from its cluster</span></span><span class="end"></span></div>`;
+    }
+    const w = r.w;
+    const title = w.title
+      ? `<span class="t1">${hl(w.title, r.m.title)}</span>`
+      : `<span class="t1 untitled">${MONITOR_SVG}${hl(w.screen, r.m.title)}</span>`;
+    const pos = sameAppPosition(w);
+    const sub = `${hl(w.app, r.m.app)}${pos ? " · " + pos : ""}${w.cluster ? " · window " + w.cluster : ""}`;
+    const chip = w.companion ? '<span class="chip chip-accent">Companion</span>' : "";
+    const key = i < 9 ? `<span class="kbd">⌘${i + 1}</span>` : "";
+    return `<div class="row${i === S.sel ? " sel" : ""}" data-i="${i}" role="option" aria-selected="${i === S.sel}">${appIcon(w.app, 26)}<span class="tx">${title}<span class="t2">${sub}</span></span><span class="end">${chip}${key}</span></div>`;
+  }
+  function renderList() {
+    $("#sCount").textContent = S.rows.filter((r) => !r.remove).length + " windows";
+    if (!S.rows.length || (S.rows.length === 1 && S.rows[0].remove && S.mode === "companion")) {
+      sList.innerHTML = `<div class="s-empty">No windows match “${esc(sInput.value)}”.</div>`;
+    } else {
+      sList.innerHTML = S.rows.map(rowHTML).join("");
+      if (S.mode === "reassign" && S.rows.length === 1) sList.insertAdjacentHTML("afterbegin", `<div class="s-empty">No Claude window matches “${esc(sInput.value)}”.</div>`);
+    }
+    const el = sList.querySelector(".row.sel");
+    if (el) {
+      const top = el.offsetTop, bottom = top + el.offsetHeight;
+      if (top < sList.scrollTop + 6) sList.scrollTop = top - 6;
+      else if (bottom > sList.scrollTop + sList.clientHeight - 6) sList.scrollTop = bottom - sList.clientHeight + 6;
+    }
+  }
+  function shotFor(w) {
+    if (!S.shotCache.has(w.id)) S.shotCache.set(w.id, windowEl(w, "", true, "flat"));
+    return S.shotCache.get(w.id);
+  }
+  function renderPreview() {
+    const r = S.rows[S.sel];
+    if (!r) { sShot.innerHTML = ""; sMeta.innerHTML = ""; return; }
+    if (r.remove) {
+      const cells = Array.from({ length: 6 }, (_, i) => `<i class="${i === 0 ? "gone" : ""}">${i + 1}</i>`).join("");
+      sShot.innerHTML = `<div class="fallback"><div class="slot-map">${cells}</div><span>Slot 1 is unbound and the grid reflows to five windows. The other slots keep their numbers in order.</span></div>`;
+      sMeta.innerHTML = `<div class="mt"><span class="m1">Remove slot 1</span><span class="m2">Cluster on Studio Display · 6 slots</span></div>`;
+      return;
+    }
+    const w = r.w;
+    if (w.noSnapshot) {
+      sShot.innerHTML = `<div class="fallback">${appIcon(w.app, 56)}<strong>${esc(w.title)}</strong><span>No snapshot: this window is on another Space.</span></div>`;
+    } else {
+      const area = sShot.getBoundingClientRect();
+      const s = Math.min((area.width - 4) / w.w, (area.height - 4) / w.h, 1);
+      sShot.innerHTML = `<div class="shot-fit" style="width:${Math.round(w.w * s)}px;height:${Math.round(w.h * s)}px"><div class="shot-native" style="width:${w.w}px;height:${w.h}px;transform:scale(${s})">${shotFor(w)}</div></div>`;
+    }
+    const pos = sameAppPosition(w);
+    const chips = [w.companion ? '<span class="chip chip-accent">Companion</span>' : "", w.cluster ? `<span class="chip chip-neutral">Window ${w.cluster}</span>` : ""].join("");
+    sMeta.innerHTML = `<div class="mt"><span class="m1">${esc(label(w))}</span><span class="m2">${esc(w.app)}${pos ? " · " + pos : ""} · ${esc(w.screen)} · ${w.w} × ${w.h}</span></div><div class="chips">${chips}</div>`;
+  }
+  function renderFoot() {
+    const r = S.rows[S.sel];
+    let action = "↵ Add as companion";
+    if (S.mode === "companion" && r && r.w && r.w.companion) action = "↵ Remove companion";
+    if (S.mode === "reassign") action = r && r.remove ? "↵ Remove slot" : `↵ Assign to slot ${S.slot + 1}`;
+    const [k, ...rest] = action.split(" ");
+    sFoot.innerHTML = `<span class="hints"><span class="hint"><span class="kbd">↑</span><span class="kbd">↓</span> move</span><span class="hint"><span class="kbd">⌘1–9</span> pick</span></span><span class="hints"><span class="hint primary"><span class="kbd">${k}</span>${esc(rest.join(" "))}</span><span class="hint"><span class="kbd">esc</span> ${S.mode === "reassign" ? "skip slot" : "close"}</span></span>`;
+  }
+  function renderSearch(full) { if (full) { renderContext(); filter(); } renderList(); renderPreview(); renderFoot(); }
+  function closeSearch(text) {
+    sPanel.classList.add("closed"); $("#sNoteText").textContent = text; $("#sNote").hidden = false;
+  }
+  function reopenSearch() {
+    sPanel.classList.remove("closed"); $("#sNote").hidden = true;
+    if (S.mode === "reassign" && S.slot >= REASSIGN_SLOTS.length) { S.slot = 0; S.used.clear(); }
+    sInput.value = ""; S.sel = 0; renderSearch(true); sInput.focus({ preventScroll: true });
+  }
+  function pick(i) {
+    const r = S.rows[i]; if (!r) return;
+    if (S.mode === "companion") {
+      const w = r.w; w.companion = !w.companion;
+      closeSearch(w.companion ? `“${label(w)}” joins the stage beside the enlarged Claude window.` : `“${label(w)}” goes back to its own frame and monitor.`);
+      return;
+    }
+    if (!r.remove) S.used.add(r.w.id);
+    S.slot += 1; sInput.value = ""; S.sel = 0;
+    if (S.slot >= REASSIGN_SLOTS.length) { closeSearch("All three slots resolved. The cluster layout is restored."); return; }
+    renderSearch(true);
+  }
+  sInput.addEventListener("input", () => { S.sel = 0; filter(); renderSearch(false); });
+  sInput.addEventListener("keydown", (e) => {
+    const n = S.rows.length;
+    if (!n && e.key !== "Escape") return;
+    if (e.key === "ArrowDown") { e.preventDefault(); S.sel = (S.sel + 1) % n; renderSearch(false); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); S.sel = (S.sel - 1 + n) % n; renderSearch(false); }
+    else if (e.key === "Enter") { e.preventDefault(); pick(S.sel); }
+    else if (e.key === "Escape") { e.preventDefault(); if (S.mode === "reassign") { S.slot += 1; if (S.slot >= REASSIGN_SLOTS.length) closeSearch("Remaining slots skipped. They stay empty until you pick them again."); else { sInput.value = ""; renderSearch(true); } } else closeSearch("Closed without changes."); }
+    else if ((e.metaKey || e.ctrlKey) && /^[1-9]$/.test(e.key)) { const i = Number(e.key) - 1; if (i < n && !S.rows[i].remove) { e.preventDefault(); S.sel = i; pick(i); } }
+  });
+  sList.addEventListener("mousemove", (e) => { const row = e.target.closest(".row"); if (row && Number(row.dataset.i) !== S.sel) { S.sel = Number(row.dataset.i); renderSearch(false); } });
+  sList.addEventListener("click", (e) => { const row = e.target.closest(".row"); if (row) pick(Number(row.dataset.i)); });
+  $("#sReopen").addEventListener("click", reopenSearch);
+  $$("#searchModeCtl button").forEach((b) => b.addEventListener("click", () => {
+    S.mode = b.dataset.smode; S.slot = 0; S.used.clear(); S.sel = 0; sInput.value = "";
+    $$("#searchModeCtl button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    reopenSearch();
+  }));
+  $("#searchBack").innerHTML =
+    windowEl(READER, "left:0;right:0;top:28px;height:520px;border-radius:0", false) +
+    windowEl(WINDOWS[2], "left:0;right:0;top:548px;bottom:0;border-radius:0", false);
+
+  /* ------------------------------------------------------------ radial demo */
+  const LAYOUTS = [
+    { id: "full", label: "Full", main: [0, 0, 1, 1] },
+    { id: "bottom_quarter", label: "3/4 + 1/4 below", main: [0, 0, 1, 0.75], side: [0, 0.75, 1, 0.25] },
+    { id: "right_quarter", label: "3/4 + 1/4 right", main: [0, 0, 0.75, 1], side: [0.75, 0, 0.25, 1] },
+    { id: "halves", label: "1/2 + 1/2", main: [0, 0, 0.5, 1], side: [0.5, 0, 0.5, 1] },
+    { id: "two_thirds", label: "2/3 + 1/3", main: [0, 0, 2 / 3, 1], side: [2 / 3, 0, 1 / 3, 1] },
+  ];
+  const R = { cursor: 0, selected: new Set(["full", "bottom_quarter", "halves"]), open: true, running: false };
+  const dial = $("#radialDial"), rIdle = $("#rIdle");
+  let rTimer = null;
+  const rect = (u, inset) => `left:calc(${u[0] * 100}% + ${inset}px);top:calc(${u[1] * 100}% + ${inset}px);width:calc(${u[2] * 100}% - ${inset * 2}px);height:calc(${u[3] * 100}% - ${inset * 2}px)`;
+  function buildTiles() {
+    LAYOUTS.forEach((l, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / LAYOUTS.length;
+      const cx = 230 + 152 * Math.cos(a), cy = 230 + 152 * Math.sin(a);
+      const el = document.createElement("div");
+      el.className = "tile"; el.dataset.i = i;
+      el.style.left = cx - 59 + "px"; el.style.top = cy - 46 + "px";
+      el.innerHTML = `<span class="kbd num">${i + 1}</span><span class="chk"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.3 2.3 2.2 4.7-5"/></svg></span><span class="dia"><b class="m" style="${rect(l.main, 1.5)}"></b>${l.side ? `<b class="s" style="${rect(l.side, 1.5)}"></b>` : ""}</span><span class="lbl">${esc(l.label)}</span>`;
+      el.addEventListener("click", () => { $("#radialDesk").focus({ preventScroll: true }); toggleAt(i); });
+      dial.appendChild(el);
+    });
+  }
+  function renderRadial() {
+    const hasComp = $("#rHasComp").checked;
+    $$(".tile", dial).forEach((el, i) => {
+      const l = LAYOUTS[i];
+      el.classList.toggle("on", R.selected.has(l.id));
+      el.classList.toggle("cur", i === R.cursor);
+      el.classList.toggle("dim", !hasComp && !!l.side);
+    });
+    const cyc = LAYOUTS.filter((l) => R.selected.has(l.id) && (hasComp || !l.side));
+    const minis = cyc.map((l) => `<span class="mini"><b class="m" style="${rect(l.main, 1.5)}"></b>${l.side ? `<b class="s" style="${rect(l.side, 1.5)}"></b>` : ""}</span>`)
+      .join('<svg viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m3 1.5 2.5 2.5L3 6.5"/></svg>');
+    const skipped = LAYOUTS.filter((l) => R.selected.has(l.id) && l.side && !hasComp).length;
+    $("#rCenter").innerHTML = `${appIcon("Claude", 22)}<span class="rt">${esc(READER.title)}</span><span class="r-cycle">${minis}</span><span class="rs">${hasComp ? `${cyc.length} in cycle · 1 companion` : skipped ? `${skipped} skipped until a companion` : `${cyc.length} in cycle`}</span>`;
+  }
+  function restartIdle() {
+    rIdle.classList.remove("run"); void rIdle.getBoundingClientRect(); rIdle.classList.add("run");
+    clearTimeout(rTimer); rTimer = setTimeout(() => closeRadial(), 8000);
+  }
+  function toggleAt(i) {
+    const id = LAYOUTS[i].id; R.cursor = i;
+    if (R.selected.has(id) && R.selected.size === 1) {
+      const el = $$(".tile", dial)[i]; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+    } else if (R.selected.has(id)) R.selected.delete(id); else R.selected.add(id);
+    renderRadial(); restartIdle();
+  }
+  function moveCursor(d) { R.cursor = (R.cursor + d + LAYOUTS.length) % LAYOUTS.length; renderRadial(); restartIdle(); }
+  function closeRadial() { clearTimeout(rTimer); rIdle.classList.remove("run"); R.open = false; $("#radialHost").classList.add("closed"); $("#rNote").hidden = false; }
+  function openRadial() { R.open = true; R.cursor = 0; $("#radialHost").classList.remove("closed"); $("#rNote").hidden = true; renderRadial(); restartIdle(); $("#radialDesk").focus({ preventScroll: true }); }
+  $("#radialDesk").addEventListener("keydown", (e) => {
+    if (!R.open) { if (e.key.toLowerCase() === "l") { e.preventDefault(); openRadial(); } return; }
+    const k = e.key;
+    if (k === "ArrowLeft" || k === "ArrowUp" || k.toLowerCase() === "q") { e.preventDefault(); moveCursor(-1); }
+    else if (k === "ArrowRight" || k === "ArrowDown" || k.toLowerCase() === "w") { e.preventDefault(); moveCursor(1); }
+    else if (k === " ") { e.preventDefault(); toggleAt(R.cursor); }
+    else if (/^[1-5]$/.test(k)) { e.preventDefault(); toggleAt(Number(k) - 1); }
+    else if (k === "Enter" || k === "Escape") { e.preventDefault(); closeRadial(); }
+  });
+  $("#radialDesk").addEventListener("focus", () => { if (R.open) restartIdle(); });
+  $("#rReopen").addEventListener("click", openRadial);
+  $("#rHasComp").addEventListener("change", renderRadial);
+  $("#radialBack").innerHTML =
+    windowEl(READER, "left:0;right:0;top:28px;height:470px;border-radius:0", true) +
+    windowEl(WINDOWS[2], "left:0;right:0;top:498px;bottom:0;border-radius:0", false);
+  buildTiles(); renderRadial();
+
+  /* ------------------------------------------------------------ scaled screens */
+  function fitScreens() {
+    $$(".screen-wrap").forEach((wrap) => {
+      const s = wrap.clientWidth / 1920;
+      $(".screen", wrap).style.transform = `scale(${s})`;
+      wrap.style.height = Math.round(1080 * s) + "px";
+      if (wrap.id === "readingWrap") $("#readingScale").textContent = `Full 1920 × 1080 screen at ${Math.round(s * 100)}%`;
+    });
+  }
+  const screenMenubar = (app, label) => `<div class="menubar"><span class="app">${app}</span><span class="menus"><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span></span><span class="right"><span class="mb-item"><svg viewBox="0 0 16 16" fill="currentColor"><use href="#${label === "Navigating" ? "ic-nav" : "ic-reading"}"/></svg><span class="${label === "Navigating" ? "mb-label capturing" : ""}">${label}</span></span><span class="mb-item">Tue 20 Oct 16:12</span></span></div>`;
+
+  /* ------------------------------------------------------------ reading demo */
+  const CLUSTER = [
+    { app: "Claude", title: "Spec review: window recovery", chat: "spec" },
+    WINDOWS[5], WINDOWS[6], WINDOWS[7], WINDOWS[1], WINDOWS[4],
+  ];
+  const TOP = 25, VH = 1055;
+  const gridFrame = (i) => ({ x: (i % 3) * 640, y: TOP + Math.floor(i / 3) * Math.floor(VH / 2), w: 640, h: Math.floor(VH / 2) + (Math.floor(i / 3) ? 1 : 0) });
+  const PREVIEW = { x: 384, y: TOP + Math.round((VH - 633) / 2), w: 1152, h: 633 };
+  const FULL = { x: 0, y: TOP, w: 1920, h: VH };
+  const RD = { hi: 2, nav: true, enlarged: -1 };
+  let rdTimer = null;
+  const fstyle = (f, extra) => `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;${extra || ""}`;
+  const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  function renderReading() {
+    const scr = $("#readingScreen");
+    const dim = $("#rdDim").checked;
+    let html = screenMenubar(CLUSTER[RD.nav ? RD.hi : Math.max(RD.enlarged, 0)].app, RD.nav ? "Navigating" : "Reading");
+    CLUSTER.forEach((w, i) => {
+      let f = gridFrame(i), z = 1, focused = false;
+      if (RD.nav && i === RD.hi) { f = PREVIEW; z = 30; focused = true; }
+      if (!RD.nav && i === RD.enlarged) { f = FULL; z = 30; focused = true; }
+      html += windowEl(w, fstyle(f, `z-index:${z};border-radius:${z > 1 ? 12 : 0}px`), focused, z > 1 ? "" : "flat");
+    });
+    if (RD.nav) {
+      html += `<div class="hi-outline${dim ? " dim" : ""}" style="${fstyle(PREVIEW)}"></div>`;
+      CLUSTER.forEach((w, i) => {
+        if (i === RD.hi) {
+          html += `<div class="badge hi" style="left:${PREVIEW.x + PREVIEW.w / 2 - 30}px;top:${PREVIEW.y + 20}px">${i + 1}</div>`;
+          return;
+        }
+        const f = gridFrame(i), b = { x: f.x + f.w / 2 - 24, y: f.y + 20, w: 48, h: 48 };
+        if (overlaps(b, PREVIEW)) return;
+        html += `<div class="badge" style="left:${b.x}px;top:${b.y}px">${i + 1}</div>`;
+      });
+      const nums = CLUSTER.map((_, i) => `<i class="${i === RD.hi ? "on" : ""}">${i + 1}</i>`).join("");
+      html += `<div class="capture"><span class="dot"></span><b>Navigating</b><span class="nums">${nums}</span><span class="keys"><span><span class="ok">Q</span><span class="ok">W</span>move</span><span><span class="ok">↵</span>enlarge</span><span><span class="ok">esc</span>leave</span></span><span class="bar" id="rdBar"></span></div>`;
+    }
+    scr.innerHTML = html;
+    $("#readingState").textContent = RD.nav ? `Window ${RD.hi + 1} highlighted.` : RD.enlarged >= 0 ? `Window ${RD.enlarged + 1} enlarged; navigation state left. Hyper+N still works.` : "Navigation state left without changes.";
+    if (RD.nav && document.activeElement === $("#readingWrap")) startRdTimer();
+  }
+  function startRdTimer() {
+    const bar = $("#rdBar"); if (bar) { bar.classList.remove("run"); void bar.offsetWidth; bar.classList.add("run"); }
+    clearTimeout(rdTimer); rdTimer = setTimeout(() => { RD.nav = false; RD.enlarged = -1; renderReading(); }, 8000);
+  }
+  $("#readingWrap").addEventListener("keydown", (e) => {
+    if (!RD.nav) return;
+    const k = e.key.toLowerCase(); const n = CLUSTER.length;
+    if (k === "q" || k === "arrowleft") { e.preventDefault(); RD.hi = (RD.hi - 1 + n) % n; }
+    else if (k === "w" || k === "arrowright") { e.preventDefault(); RD.hi = (RD.hi + 1) % n; }
+    else if (/^[1-6]$/.test(k)) { e.preventDefault(); RD.hi = Number(k) - 1; }
+    else if (k === "enter") { e.preventDefault(); RD.nav = false; RD.enlarged = RD.hi; clearTimeout(rdTimer); }
+    else if (k === "escape") { e.preventDefault(); RD.nav = false; RD.enlarged = -1; clearTimeout(rdTimer); }
+    else return;
+    renderReading();
+  });
+  $("#readingWrap").addEventListener("focus", () => { if (RD.nav) startRdTimer(); });
+  $("#readingWrap").addEventListener("click", (e) => {
+    if (!RD.nav) return;
+    const scr = $("#readingScreen").getBoundingClientRect(); const s = scr.width / 1920;
+    const x = (e.clientX - scr.left) / s, y = (e.clientY - scr.top) / s;
+    if (overlaps({ x, y, w: 1, h: 1 }, PREVIEW)) return;
+    const i = CLUSTER.findIndex((_, j) => overlaps({ x, y, w: 1, h: 1 }, gridFrame(j)));
+    if (i >= 0 && i !== RD.hi) { RD.hi = i; renderReading(); }
+  });
+  $("#rdDim").addEventListener("change", renderReading);
+  $("#rdRestart").addEventListener("click", () => { RD.nav = true; RD.enlarged = -1; RD.hi = 2; $("#readingWrap").focus({ preventScroll: true }); renderReading(); });
+
+  /* ------------------------------------------------------------ flash demo */
+  const STAGE = [
+    { w: { app: "Claude", title: "Spec review: window recovery", chat: "spec" }, f: { x: 0, y: TOP, w: 1920, h: 791 } },
+    { w: WINDOWS[2], f: { x: 0, y: TOP + 791, w: 960, h: VH - 791 } },
+    { w: WINDOWS[1], f: { x: 960, y: TOP + 791, w: 960, h: VH - 791 } },
+  ];
+  const F = { focus: 0 };
+  function renderFlash(go) {
+    let html = screenMenubar(STAGE[F.focus].w.app, "Reading");
+    STAGE.forEach((s, i) => { html += windowEl(s.w, fstyle(s.f, "border-radius:0"), i === F.focus, "flat"); });
+    const s = STAGE[F.focus];
+    const hold = $("#fHold").checked;
+    html += `<div class="flash ${hold || go === "rest" ? "hold" : go ? "go" : ""}" style="${fstyle(s.f)}"><span class="fchip"><span class="pos">${F.focus + 1} of ${STAGE.length}</span><span class="sep"></span>${esc(s.w.title)}</span></div>`;
+    $("#flashScreen").innerHTML = html;
+  }
+  function nextFocus() { F.focus = (F.focus + 1) % STAGE.length; renderFlash(true); }
+  $("#fGo").addEventListener("click", nextFocus);
+  $("#fHold").addEventListener("change", () => renderFlash(false));
+  $("#flashWrap").addEventListener("keydown", (e) => { if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); nextFocus(); } });
+
+  /* ------------------------------------------------------------ toasts */
+  const ICON = {
+    info: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="7"/><path d="M9 8.2v4.3" stroke-linecap="round"/><circle cx="9" cy="5.6" r=".9" fill="currentColor" stroke="none"/></svg>',
+    grid: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="3" width="13" height="12" rx="2.2"/><path d="M9 3v12M2.5 9h13"/></svg>',
+    check: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 9.4 3.3 3.1L14 5.6"/></svg>',
+    minus: '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 5h6"/></svg>',
+  };
+  const modeToast = (m) => `<div class="toast-mode" role="status"><span class="seg${m === "layout" ? " on" : ""}"><svg viewBox="0 0 16 16" fill="currentColor"><use href="#ic-layout"/></svg>Layout</span><span class="seg${m === "reading" ? " on" : ""}"><svg viewBox="0 0 16 16" fill="currentColor"><use href="#ic-reading"/></svg>Reading</span></div>`;
+  const TOASTS = {
+    bound: '<div class="toast" role="status"><span class="ti num">3</span>Bound as window 3</div>',
+    unbound: `<div class="toast" role="status"><span class="ti unnum">${ICON.minus}</span>Unbound</div>`,
+    nocomp: `<div class="toast" role="status"><span class="ti">${ICON.info}</span>No companions on screen</div>`,
+    grid: `<div class="toast" role="status"><span class="ti">${ICON.grid}</span>Grid layout: <span class="muted">nothing to save</span></div>`,
+    saved: `<div class="toast" role="status"><span class="ti">${ICON.check}</span>Cluster saved</div>`,
+    first: `<div class="toast" role="status"><span class="ti">${ICON.info}</span>Enlarge a window first</div>`,
+  };
+  let mode = "reading", toastTimer = null;
+  const slot = $("#toastSlot");
+  function showToast(html, ms) {
+    clearTimeout(toastTimer);
+    slot.classList.remove("out"); slot.style.transition = "none"; slot.style.opacity = "0"; slot.innerHTML = html;
+    void slot.offsetWidth; slot.style.transition = ""; slot.style.opacity = "";
+    toastTimer = setTimeout(() => slot.classList.add("out"), ms);
+  }
+  $("#tMode").addEventListener("click", () => {
+    mode = mode === "reading" ? "layout" : "reading";
+    $("#toastMb").innerHTML = `<svg viewBox="0 0 16 16" fill="currentColor"><use href="#ic-${mode}"/></svg>${mode === "reading" ? "Reading" : "Layout"}`;
+    showToast(modeToast(mode), 800);
+  });
+  $$("[data-toast]").forEach((b) => b.addEventListener("click", () => showToast(TOASTS[b.dataset.toast], 1400)));
+  slot.innerHTML = modeToast("reading");
+  $("#toastGallery").innerHTML = modeToast("layout") + modeToast("reading") + Object.values(TOASTS).join("");
+  $("#toastBack").innerHTML = [5, 6, 1].map((wi, i) => windowEl(WINDOWS[wi], `left:${i * 33.333}%;width:33.333%;top:28px;bottom:0;border-radius:0`, false, "flat")).join("");
+
+  /* ------------------------------------------------------------ menu bar */
+  const MB = { state: "reading", open: true };
+  function renderMenubar() {
+    const st = MB.state;
+    $("#mbIcon").innerHTML = `<use href="#${st === "layout" ? "ic-layout" : st === "nav" ? "ic-nav" : "ic-reading"}"/>`;
+    const lab = $("#mbLabel");
+    lab.textContent = st === "layout" ? "Layout" : st === "nav" ? "Navigating" : "Reading";
+    lab.classList.toggle("capturing", st === "nav");
+    $("#mbItem").classList.toggle("open", MB.open);
+    const ck = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.2 6.4 2.4 2.3 5-5.4"/></svg>';
+    const status = st === "layout" ? "Layout · 6 windows · Studio Display" : st === "nav" ? "Navigating · esc stops key capture" : "Reading · 6 windows · Studio Display";
+    const menu = $("#mbMenu");
+    menu.hidden = !MB.open;
+    menu.innerHTML = `<div class="mi dis"><span class="ck"></span>${status}</div><div class="sep"></div>
+      <div class="mi"><span class="ck">${st === "layout" ? ck : ""}</span>Layout mode</div>
+      <div class="mi hover"><span class="ck">${st !== "layout" ? ck : ""}</span>Reading mode</div>
+      <div class="sep"></div><div class="mi"><span class="ck"></span>Open config folder</div><div class="mi"><span class="ck"></span>Reload<span class="sc">⌘R</span></div>`;
+    const item = $("#mbItem"), desk = $("#mbDesk");
+    const ir = item.getBoundingClientRect(), dr = desk.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(ir.left - dr.left - 4, dr.width - 276)) + "px";
+    menu.style.top = "31px";
+  }
+  $$("#mbStateCtl button").forEach((b) => b.addEventListener("click", () => {
+    MB.state = b.dataset.mb; $$("#mbStateCtl button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); renderMenubar();
+  }));
+  $("#mbItem").addEventListener("click", () => { MB.open = !MB.open; renderMenubar(); });
+  $("#mbItem").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); MB.open = !MB.open; renderMenubar(); } });
+  $("#mbBack").innerHTML = [6, 7, 4].map((wi, i) => windowEl(WINDOWS[wi], `left:${i * 33.333}%;width:33.333%;top:28px;bottom:0;border-radius:0`, false, "flat")).join("");
+
+  /* ------------------------------------------------------------ tokens table */
+  const COLOR_TOKENS = ["--ll-surface", "--ll-surface-raised", "--ll-surface-sunken", "--ll-ring", "--ll-edge", "--ll-hairline", "--ll-selection", "--ll-key-fill", "--ll-text", "--ll-text-secondary", "--ll-text-tertiary", "--ll-accent", "--ll-accent-strong", "--ll-on-accent", "--ll-accent-soft", "--ll-danger", "--ll-danger-soft"];
+  const OV_TOKENS = ["--ll-ov-accent", "--ll-ov-on-accent", "--ll-ov-glow", "--ll-ov-fill", "--ll-ov-ring", "--ll-ov-text", "--ll-ov-text-secondary", "--ll-ov-key", "--ll-ov-scrim", "--ll-ov-hairline"];
+  function parseColor(v) {
+    v = v.trim();
+    let m = v.match(/^#([0-9a-f]{6})$/i);
+    if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255, 1]; }
+    m = v.match(/^rgba?\(([^)]+)\)$/i);
+    if (m) { const p = m[1].split(",").map((x) => parseFloat(x)); return [p[0], p[1], p[2], p[3] == null ? 1 : p[3]]; }
+    return null;
+  }
+  const r2 = (x) => Math.round(x * 100) / 100;
+  function luaColor(c) { return c ? `{ red = ${r2(c[0] / 255)}, green = ${r2(c[1] / 255)}, blue = ${r2(c[2] / 255)}, alpha = ${r2(c[3])} }` : ""; }
+  function tokenRows(list, withLua) {
+    const cs = getComputedStyle(root);
+    return list.map((name) => {
+      const v = cs.getPropertyValue(name).trim();
+      const c = parseColor(v);
+      return `<tr><td><span class="sw" style="display:block"><i style="background:${esc(v)}"></i></span></td><td class="nm">${name}</td><td class="val">${esc(v)}</td>${withLua ? `<td class="val">${luaColor(c)}</td>` : ""}</tr>`;
+    }).join("");
+  }
+  function renderTokens() {
+    $("#tokColors").innerHTML = tokenRows(COLOR_TOKENS, false);
+    $("#tokOverlay").innerHTML = tokenRows(OV_TOKENS, true);
+  }
+
+  /* ------------------------------------------------------------ boot */
+  setTheme(load("ll-theme") || "system");
+  setAccent(load("ll-accent") || "spot");
+  fitScreens();
+  renderSearch(true);
+  renderReading();
+  renderFlash("rest");
+  renderMenubar();
+  if (window.ResizeObserver) new ResizeObserver(() => { fitScreens(); renderMenubar(); }).observe(document.body);
+  else window.addEventListener("resize", () => { fitScreens(); renderMenubar(); });
+})();
+</script>
+</body>
+</html>

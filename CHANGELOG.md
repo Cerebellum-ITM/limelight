@@ -45,3 +45,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   quit shortcut. `Hyper+0` remains.
 - Layout positions use Hyper by default instead of Ctrl+Opt; the mode decides
   whether a number moves the focused window or selects a cluster window.
+- Visual proposal ("Stage light") for every Limelight surface, with design
+  tokens and the blue follow-spot accent as default (amber as alternative).
