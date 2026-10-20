@@ -100,8 +100,10 @@
     const title = row.untitled
       ? `<span class="t1 untitled">${MONITOR_SVG}${marked(row.title, entry.m.title)}</span>`
       : `<span class="t1">${marked(row.title, entry.m.title)}</span>`;
-    const sub = marked(row.app, entry.m.app) + (row.position ? " · " + row.position : "") + (row.cluster ? " · window " + row.cluster : "");
-    const chip = row.companion ? '<span class="chip chip-accent">Companion</span>' : "";
+    const sub = marked(row.app, entry.m.app) + (row.position ? " · " + row.position : "");
+    const chip = row.companion
+      ? '<span class="chip chip-accent">Companion</span>'
+      : row.cluster ? `<span class="chip chip-cluster">Window ${row.cluster}</span>` : "";
     const key = i < 9 ? `<span class="kbd">⌘${i + 1}</span>` : "";
     return `<div class="row${sel}" data-i="${i}" role="option">${icon(row.icon, "icon")}<span class="tx">${title}<span class="t2">${sub}</span></span><span class="end">${chip}${key}</span></div>`;
   }
@@ -144,7 +146,7 @@
     } else {
       shot.innerHTML = `<div class="fallback">${icon(row.icon, "")}<strong>${esc(row.title)}</strong><span>No snapshot: the window is minimized, on another Space, or Screen Recording is not allowed.</span></div>`;
     }
-    const chips = (row.companion ? '<span class="chip chip-accent">Companion</span>' : "") + (row.cluster ? `<span class="chip chip-neutral">Window ${row.cluster}</span>` : "");
+    const chips = (row.companion ? '<span class="chip chip-accent">Companion</span>' : "") + (row.cluster ? `<span class="chip chip-cluster">Window ${row.cluster}</span>` : "");
     meta.innerHTML = `<div class="mt"><span class="m1">${esc(row.title)}</span><span class="m2">${esc(row.app)}${row.position ? " · " + row.position : ""} · ${esc(row.screen)} · ${esc(row.size)}</span></div><div class="chips">${chips}</div>`;
   }
 
