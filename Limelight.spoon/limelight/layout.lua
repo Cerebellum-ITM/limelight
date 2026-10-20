@@ -33,4 +33,11 @@ function layout.apply(units, tolerance)
   window:setFrame(frameIn(area, units[nextIndex]))
 end
 
+-- Keeps the window's position and size proportional to the new screen.
+function layout.moveToNextScreen()
+  local window = hs.window.focusedWindow()
+  if not window then return end
+  window:moveToScreen(window:screen():next(), false, true)
+end
+
 return layout

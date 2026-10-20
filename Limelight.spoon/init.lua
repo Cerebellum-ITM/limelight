@@ -83,6 +83,7 @@ function obj:start()
   hotkeys(globalKeys, config.keys.bind, toggleBind)
   hotkeys(globalKeys, config.keys.save, save)
   hotkeys(globalKeys, config.keys.focus_next, reading.cycleFocus)
+  hotkeys(globalKeys, config.keys.next_screen, layout.moveToNextScreen)
 
   for _, position in pairs(config.layout.positions) do
     hotkeys(modeKeys.layout, position.keys, function()
