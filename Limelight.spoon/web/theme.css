@@ -24,6 +24,8 @@
   --ll-accent-strong: #1559C7;
   --ll-on-accent: #FFFFFF;
   --ll-accent-soft: rgba(47, 124, 246, 0.12);
+  --ll-cluster-strong: #1F7A45;
+  --ll-cluster-soft: rgba(52, 168, 98, 0.14);
 
   --ll-shadow-drop: 0 18px 40px -10px rgba(30, 20, 0, 0.30), 0 4px 12px rgba(30, 20, 0, 0.10);
   --ll-shadow-panel: 0 0 0 1px var(--ll-ring), inset 0 0 0 1px var(--ll-edge), inset 0 1px 0 var(--ll-inner-highlight), var(--ll-shadow-drop);
@@ -73,6 +75,8 @@
   --ll-accent-strong: #A3CEFF;
   --ll-on-accent: #03182F;
   --ll-accent-soft: rgba(134, 189, 255, 0.15);
+  --ll-cluster-strong: #7FD9A0;
+  --ll-cluster-soft: rgba(110, 211, 146, 0.16);
   --ll-shadow-drop: 0 24px 56px -12px rgba(0, 0, 0, 0.72), 0 8px 18px rgba(0, 0, 0, 0.36);
   --ll-shadow-raised: inset 0 0 0 1px var(--ll-hairline), 0 1px 2px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
@@ -90,3 +94,5 @@ body { font-family: var(--ll-font); color: var(--ll-text); -webkit-font-smoothin
 .chip { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: var(--ll-radius-pill); font-size: var(--ll-text-2xs); font-weight: var(--ll-weight-semibold); letter-spacing: 0.02em; white-space: nowrap; }
 .chip-accent { background: var(--ll-accent-soft); color: var(--ll-accent-strong); }
 .chip-neutral { background: var(--ll-key-fill); color: var(--ll-text-secondary); box-shadow: inset 0 0 0 1px var(--ll-key-ring); }
+/* windows already in the cluster: green, so they never read as the blue companion tag */
+.chip-cluster { background: var(--ll-cluster-soft); color: var(--ll-cluster-strong); }
