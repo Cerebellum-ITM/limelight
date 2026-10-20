@@ -7,7 +7,9 @@ local settings = {}
 settings.defaults = {
   modifiers = {
     hyper = { "cmd", "alt", "ctrl", "shift" },
-    move = { "ctrl", "alt" },
+    -- Layout keys only live in layout mode and window keys only in reading
+    -- mode, so both can share Hyper.
+    move = { "cmd", "alt", "ctrl", "shift" },
   },
 
   keys = {

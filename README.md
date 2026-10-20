@@ -36,7 +36,8 @@ which one; a toast appears on every switch.
 | `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
 | `Hyper+S` | Save the cluster's current layout |
 
-Layout mode, focused window only (`Move` = `ctrl+alt` by default):
+Layout mode, focused window only (`Move` = Hyper by default; the same numbers
+select windows in reading mode):
 
 | Key | Position |
 |---|---|

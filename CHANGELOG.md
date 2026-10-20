@@ -18,3 +18,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Install script and user config file with configurable keybindings.
 - Numeric keypad keys work everywhere the number row does: window numbers,
   return all, navigation jump and confirm, and layout positions.
+- Layout positions use Hyper by default instead of Ctrl+Opt; the mode decides
+  whether a number moves the focused window or selects a cluster window.

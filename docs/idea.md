@@ -52,9 +52,12 @@ The name: a theater spotlight on the one window that has the stage right now.
 Moves or cycles **only the focused window** through preset positions.
 It never touches other windows.
 
-Layout shortcuts use their own modifier, **`Move`**, not Hyper, so Hyper
-stays reserved for window numbers and mode switching (see §8).
-**[open]** which physical modifier `Move` is (e.g. `Ctrl+Opt`).
+Layout shortcuts use the **`Move`** modifier, which defaults to **Hyper**.
+Layout keys are only active in layout mode and window keys only in reading
+mode, so `Hyper+4` moves the focused window in one and enlarges window 4 in
+the other. `Move` can be remapped (e.g. to `Ctrl+Opt`) for anyone who wants
+each combination to mean one thing regardless of mode. Every number also
+works from the numeric keypad.
 
 **[experiment]** Proposed positions:
 
@@ -195,8 +198,9 @@ While a window is enlarged in reading mode:
 - **Every binding is configurable** (one config file mapping actions to
   keys). This is a requirement from the first prototype, not a later
   setting.
-- **Hyper is kept small**: window numbers plus a few mode/cluster keys.
-- **Layout positions use a separate modifier** (`Move`, see §3).
+- **Hyper by default for everything**: numbers mean positions in layout
+  mode and windows in reading mode; the mode decides (see §3).
+- **Number row and numeric keypad are interchangeable** everywhere.
 
 ### Direct shortcuts
 
