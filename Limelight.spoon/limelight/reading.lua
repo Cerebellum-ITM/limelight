@@ -22,6 +22,15 @@ local closeWatcher
 -- hs.window.filter would announce closed windows and focus changes but takes
 -- seconds to start, so both are checked on this interval in reading mode.
 local CLOSE_CHECK_SECONDS = 1
+-- An app that quits, alone or in a shutdown, closes its windows one by one
+-- while it still lists the rest; a window counts as closed only after it has
+-- been missing this long with its app still running.
+local CLOSE_GRACE_SECONDS = 5
+-- A cancelled shutdown sends no event, so the check resumes on its own.
+local POWER_OFF_PAUSE_SECONDS = 60
+local missingSince = setmetatable({}, { __mode = "k" }) -- slot -> time first seen closed
+local powerWatcher
+local powerOffTimer
 local navigation
 local replacing -- { cluster, timer } while waiting for the number to replace
 local modal
@@ -392,9 +401,15 @@ end
 
 -- Closed means the app still lists its windows and this one is gone (see
 -- clusters.lookup); a quit or silent app keeps its slots.
-local function isClosed(slot)
-  if not slot.window or slot.window:isStandard() then return false end
-  return clusters.lookup(slot) == "closed"
+local function isClosed(slot, isImmediate)
+  if not slot.window or slot.window:isStandard() or clusters.lookup(slot) ~= "closed" then
+    missingSince[slot] = nil
+    return false
+  end
+  if isImmediate then return true end
+  local now = hs.timer.secondsSinceEpoch()
+  missingSince[slot] = missingSince[slot] or now
+  return now - missingSince[slot] >= CLOSE_GRACE_SECONDS
 end
 
 local function rememberSelection()
@@ -404,11 +419,11 @@ local function rememberSelection()
   if slot then selected = slot end
 end
 
-local function dropClosedWindows()
+local function dropClosedWindows(isImmediate)
   for _, cluster in ipairs(clusters.active()) do
     local closed = {}
     for _, slot in ipairs(cluster.slots) do
-      if isClosed(slot) then table.insert(closed, slot) end
+      if isClosed(slot, isImmediate) then table.insert(closed, slot) end
     end
     if #closed > 0 then
       for _, slot in ipairs(closed) do
@@ -429,9 +444,18 @@ local function watchClosedWindows()
   end)
 end
 
+local function pauseOnPowerOff(event)
+  if event ~= hs.caffeinate.watcher.systemWillPowerOff or not closeWatcher then return end
+  closeWatcher:stop()
+  powerOffTimer = hs.timer.doAfter(POWER_OFF_PAUSE_SECONDS, function()
+    if closeWatcher then closeWatcher:start() end
+  end)
+end
+
 function reading.setup(userConfig, switchToLayout)
   config = userConfig
   onLayoutMode = switchToLayout
+  powerWatcher = hs.caffeinate.watcher.new(pauseOnPowerOff):start()
   radial.setup(config)
   picker.setup()
   commands.setup()
@@ -625,7 +649,7 @@ local function openCommands(cluster)
       -- the slot stays
       run = function()
         slot.window:close()
-        dropClosedWindows()
+        dropClosedWindows(true)
       end,
     }))
     table.insert(list, slotCommand(slot, index, {
