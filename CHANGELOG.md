@@ -24,13 +24,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A busy app that answers Accessibility with no windows no longer makes its
   cluster slots look closed; a slot is dropped only when the app lists its
   windows and that one is missing.
+- Quitting an app or shutting down the Mac no longer empties the cluster: a
+  closed window is dropped only after it has been missing for 5 seconds with
+  its app still running, and the check pauses for a minute when macOS
+  announces a logout or shutdown. Close from the command bar still drops the
+  window at once.
 - `Hyper+Space` in reading mode with the grid in view opens a command bar
   with actions for the selected window (the one last focused with Hyper+Tab
   or a click): Enlarge, Close, Remove from cluster, plus Send cluster behind
   or Bring it forward and Switch to layout mode. With a window enlarged the
   key still opens the companion search.
 - Closing a cluster window while in reading mode (Cmd+W or otherwise) drops it
-  from the cluster right away and the grid reflows to the windows left.
+  from the cluster after a few seconds and the grid reflows to the windows
+  left.
 - The window search tags rows that are already in the cluster with a green
   "Window N" chip, distinct from the blue Companion one.
 - `Hyper+R` lists the other cluster windows first; picking one swaps the two
