@@ -32,6 +32,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Moving through the window search or the command bar with the arrow keys no
   longer jumps to another row when the list scrolls under a still mouse
   pointer, such as when wrapping from the last row back to the first.
+- Closing a companion window no longer breaks enlarging and returning its
+  reading window: the closed companion is forgotten, the other companions
+  still go back to their places, and side layouts wait for a new companion.
 - `Hyper+Space` in reading mode with the grid in view opens a command bar
   with actions for the selected window (the one last focused with Hyper+Tab
   or a click): Enlarge, Close, Remove from cluster, plus Send cluster behind

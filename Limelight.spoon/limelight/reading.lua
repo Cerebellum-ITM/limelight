@@ -75,10 +75,12 @@ local function show(slot, frame)
   slot.window:focus()
 end
 
+-- A closed window answers with an empty frame and setFrame() raises on it,
+-- which would stop every other companion from going home.
 local function sendCompanionsHome(slot)
   for id, home in pairs(homes) do
     if home.owner == slot then
-      home.window:setFrame(home.frame)
+      if home.window:isStandard() then home.window:setFrame(home.frame) end
       homes[id] = nil
     end
   end
@@ -88,7 +90,7 @@ end
 local function liveCompanions(slot)
   local live = {}
   for _, window in ipairs(slot.companions or {}) do
-    if window:isVisible() then table.insert(live, window) end
+    if window:isStandard() and window:isVisible() then table.insert(live, window) end
   end
   slot.companions = live
   return live
