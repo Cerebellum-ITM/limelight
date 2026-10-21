@@ -716,6 +716,23 @@ local function focusRing()
   return ring
 end
 
+function reading.moveClusterToNextScreen()
+  stopBadges()
+  stopNavigation(true)
+  local cluster = reading.targetCluster()
+  if not cluster then return ui.toast("No cluster on this screen") end
+  local screen = clusters.screenOf(cluster)
+  local target = screen:next()
+  if target:getUUID() == screen:getUUID() then return ui.toast("Only one monitor") end
+  returnEnlarged(cluster)
+  local waiting = clusters.forScreen(target)
+  if waiting then returnEnlarged(waiting) end
+  local other = clusters.moveToScreen(cluster, target)
+  restore(cluster)
+  if other then restore(other) end
+  flashBadges()
+end
+
 function reading.cycleFocus()
   local ring = focusRing()
   if #ring < 2 then return ui.toast("Nothing else to focus") end

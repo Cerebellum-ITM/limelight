@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `Hyper+pad+` in reading mode moves the whole cluster to the next monitor; a
+  cluster already there swaps places with it.
 - `Hyper+P` on a Claude Desktop window (both modes) opens the command bar
   with its panel commands: for each open panel (Agentes, Archivos and the
   rest), expand or collapse it, move it left, right, to the top or to the
