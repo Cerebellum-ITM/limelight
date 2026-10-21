@@ -29,6 +29,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   its app still running, and the check pauses for a minute when macOS
   announces a logout or shutdown. Close from the command bar still drops the
   window at once.
+- Moving through the window search or the command bar with the arrow keys no
+  longer jumps to another row when the list scrolls under a still mouse
+  pointer, such as when wrapping from the last row back to the first.
 - `Hyper+Space` in reading mode with the grid in view opens a command bar
   with actions for the selected window (the one last focused with Hyper+Tab
   or a click): Enlarge, Close, Remove from cluster, plus Send cluster behind

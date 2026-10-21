@@ -200,6 +200,8 @@
   });
 
   list.addEventListener("mousemove", (e) => {
+    // see search.js: a scroll under a still pointer also sends mousemove
+    if (!e.movementX && !e.movementY) return;
     const row = e.target.closest(".row");
     if (row && Number(row.dataset.i) !== selected) {
       selected = Number(row.dataset.i);
