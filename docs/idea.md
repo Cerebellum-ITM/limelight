@@ -188,6 +188,23 @@ are window indices in this mode.
   Global numbering across clusters was discarded: it caps the total at
   9 windows and is harder to remember.
 
+### Command bar
+
+With the grid in view (nothing enlarged on the cluster's monitor),
+`Hyper+Space` opens a **command bar** instead of the window search. It acts
+on the **selected** window: the cluster window last focused with `Hyper+Tab`
+or a click (remembered even after focus moves to another app). The bar only
+lists actions:
+
+- Enlarge, Close, Remove from cluster (unbind without closing; the grid
+  reflows) for the selected window, shown with its number, icon and title,
+- Send cluster behind, or Bring cluster forward while it is behind,
+- Switch to layout mode.
+
+Typing filters the actions; arrows, `Cmd+1..9` or `Enter` run one, `Esc` or a
+click outside closes. Picking the target first and the action second keeps
+the list short, instead of one row per action and window.
+
 ### Switching to layout mode
 
 The enlarged window **stays enlarged**. Switching modes does not restore
@@ -262,7 +279,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+1..9` | Reading mode: enlarge window N / cycle its layouts |
 | `Hyper+0` | Reading mode: return all / send the cluster behind / bring it back |
 | `Hyper+B` | Bind / unbind focused window |
-| `Hyper+Space` | Window search → add or remove a companion (only while a window is enlarged) |
+| `Hyper+Space` | Window search → add or remove a companion (while a window is enlarged); command bar with the grid in view (§5) |
 | `Hyper+Tab` | Focus the next window on stage: the enlarged one and its companions on screen; with nothing enlarged, the next cluster window |
 | `Hyper+Space` | Layout mode: search any window and bring it here until focus moves on (§3) |
 | `Hyper+pad+` | Move the focused window to the next monitor, keeping its relative position and size (both modes) |

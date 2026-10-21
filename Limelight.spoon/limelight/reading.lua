@@ -1,4 +1,5 @@
 local clusters = require("limelight.clusters")
+local commands = require("limelight.commands")
 local picker = require("limelight.picker")
 local radial = require("limelight.radial")
 local recovery = require("limelight.recovery")
@@ -9,14 +10,16 @@ local ui = require("limelight.ui")
 local reading = {}
 
 local config
+local onLayoutMode
+local selected -- the cluster window the command bar acts on
 local enlarged = {} -- screen UUID -> slot
 local steps = {} -- screen UUID -> position in the enlarged slot's layout cycle
 local homes = {} -- companion window ID -> { window, frame, owner } while on stage
 local isBehind = false -- the clusters were sent behind the other windows
 local badgeTimer
 local closeWatcher
--- hs.window.filter would announce closed windows but takes seconds to start,
--- so cluster windows are checked on this interval while reading mode is on.
+-- hs.window.filter would announce closed windows and focus changes but takes
+-- seconds to start, so both are checked on this interval in reading mode.
 local CLOSE_CHECK_SECONDS = 1
 local navigation
 local replacing -- { cluster, timer } while waiting for the number to replace
@@ -388,6 +391,13 @@ local function isClosed(slot)
   return slot.pid ~= nil and hs.application.applicationForPID(slot.pid) ~= nil
 end
 
+local function rememberSelection()
+  local focused = hs.window.focusedWindow()
+  if not focused then return end
+  local _, slot = clusters.slotOf(focused)
+  if slot then selected = slot end
+end
+
 local function dropClosedWindows()
   for _, cluster in ipairs(clusters.active()) do
     local closed = {}
@@ -407,13 +417,18 @@ end
 
 local function watchClosedWindows()
   if closeWatcher then closeWatcher:stop() end
-  closeWatcher = hs.timer.doEvery(CLOSE_CHECK_SECONDS, dropClosedWindows)
+  closeWatcher = hs.timer.doEvery(CLOSE_CHECK_SECONDS, function()
+    rememberSelection()
+    dropClosedWindows()
+  end)
 end
 
-function reading.setup(userConfig)
+function reading.setup(userConfig, switchToLayout)
   config = userConfig
+  onLayoutMode = switchToLayout
   radial.setup(config)
   picker.setup()
+  commands.setup()
   local keys = config.navigation.keys
   local mods = config.modifiers
   modal = hs.hotkey.modal.new()
@@ -532,21 +547,17 @@ function reading.toggleWindow(index)
   if enlarged[cluster.screenID] == slot then advance(cluster) else enlarge(cluster, slot) end
 end
 
--- Steps through three states: windows back in place and on top, then the
--- clusters behind everything else, then on top again.
-function reading.returnAll()
-  stopBadges()
-  stopNavigation(true)
-  local anyEnlarged = next(enlarged) ~= nil
-  if not anyEnlarged and not isBehind then
-    local anyRaised = false
-    for _, cluster in ipairs(clusters.active()) do
-      if sendBehind(cluster) then anyRaised = true end
-    end
-    if not anyRaised then return ui.toast("No other windows to bring forward") end
-    isBehind = true
-    return ui.toast("Cluster sent behind")
+local function sendAllBehind()
+  local anyRaised = false
+  for _, cluster in ipairs(clusters.active()) do
+    if sendBehind(cluster) then anyRaised = true end
   end
+  if not anyRaised then return ui.toast("No other windows to bring forward") end
+  isBehind = true
+  ui.toast("Cluster sent behind")
+end
+
+local function returnEverything()
   isBehind = false
   -- companions were focused last, so without restore() they would stay on
   -- top of the cluster after going back to their own frames
@@ -557,12 +568,101 @@ function reading.returnAll()
   flashBadges()
 end
 
-function reading.pickCompanion()
+-- Steps through three states: windows back in place and on top, then the
+-- clusters behind everything else, then on top again.
+function reading.returnAll()
   stopBadges()
   stopNavigation(true)
-  local cluster = reading.targetCluster()
-  local reader = cluster and enlarged[cluster.screenID]
-  if not reader then return ui.toast("Enlarge a window first") end
+  if next(enlarged) == nil and not isBehind then return sendAllBehind() end
+  returnEverything()
+end
+
+local function slotCommand(slot, index, fields)
+  fields.index = index
+  fields.window = slot.window
+  fields.title = slot.window and slot.window:title() or slot.title
+  fields.bundleID = slot.bundleID
+  return fields
+end
+
+-- The focused cluster window, or else the one focused last: the command bar
+-- takes focus itself, and Hyper+Tab or a click picks the window it acts on.
+local function selectedSlot(cluster)
+  local focused = hs.window.focusedWindow()
+  if focused then
+    local owner, slot = clusters.slotOf(focused)
+    if owner == cluster then selected = slot end
+  end
+  for index, slot in ipairs(cluster.slots) do
+    if slot == selected and slot.window then return slot, index end
+  end
+end
+
+local function openCommands(cluster)
+  local slot, index = selectedSlot(cluster)
+  local list = {}
+  if slot then
+    table.insert(list, slotCommand(slot, index, {
+      kind = "enlarge",
+      name = "Enlarge",
+      label = "Enlarge",
+      run = function()
+        isBehind = false
+        enlarge(cluster, slot)
+      end,
+    }))
+    table.insert(list, slotCommand(slot, index, {
+      kind = "close",
+      name = "Close",
+      label = "Close window",
+      -- an app that asks to save first keeps the window open, and then
+      -- the slot stays
+      run = function()
+        slot.window:close()
+        dropClosedWindows()
+      end,
+    }))
+    table.insert(list, slotCommand(slot, index, {
+      kind = "remove",
+      name = "Remove from cluster",
+      label = "Unbind",
+      run = function()
+        clusters.removeSlot(cluster, slot)
+        reading.forget(slot)
+        reading.refresh(cluster)
+        ui.toast("Unbound", "unbound")
+        flashBadges()
+      end,
+    }))
+  end
+  if isBehind then
+    table.insert(list, {
+      kind = "forward",
+      name = "Bring cluster forward",
+      label = "Bring forward",
+      description = "Raise the cluster windows over everything else",
+      run = returnEverything,
+    })
+  else
+    table.insert(list, {
+      kind = "behind",
+      name = "Send cluster behind",
+      label = "Send behind",
+      description = "Raise the other windows on this screen over the cluster",
+      run = sendAllBehind,
+    })
+  end
+  table.insert(list, {
+    kind = "layout",
+    name = "Switch to layout mode",
+    label = "Switch mode",
+    description = "Leave reading mode; the windows stay where they are",
+    run = onLayoutMode,
+  })
+  commands.show(list, clusters.screenOf(cluster))
+end
+
+local function pickCompanion(cluster, reader)
   local choices, byID = companionChoices(reader)
   picker.show({
     choices = choices,
@@ -575,6 +675,17 @@ function reading.pickCompanion()
       if choice then toggleCompanion(cluster, reader, byID[choice.windowID]) end
     end,
   })
+end
+
+-- The companion search while a window is enlarged on the cluster's screen,
+-- the command bar while its grid is in view.
+function reading.search()
+  stopBadges()
+  stopNavigation(true)
+  local cluster = reading.targetCluster()
+  if not cluster then return ui.toast("No cluster on this screen") end
+  local reader = enlarged[cluster.screenID]
+  if reader then pickCompanion(cluster, reader) else openCommands(cluster) end
 end
 
 -- The enlarged window plus the companions currently shown beside it.
