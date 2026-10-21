@@ -35,7 +35,7 @@ plain keys are captured); a toast appears on every switch.
 |---|---|
 | `Hyper+W` | Switch mode (entering reading mode restores every cluster) |
 | `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
-| `Hyper+pad+` | Move the focused window to the next monitor (both modes) |
+| `Hyper+pad+` | Layout mode: move the focused window to the next monitor. Reading mode: move the whole cluster there (a cluster already on that monitor swaps places) |
 | `Hyper+P` | On a Claude Desktop window: its panel commands (for each open panel: expand or collapse, move left / right / to top / to bottom, fill, tile, close; then session side panel, sidebar, terminal, changes, browser, files and side chat, split view focus, focus the prompt, keep on top, save panel layout) |
 
 Layout mode, focused window only (`Move` = Hyper by default; the same numbers

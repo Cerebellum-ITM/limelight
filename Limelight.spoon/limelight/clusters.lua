@@ -178,6 +178,40 @@ function clusters.lookup(slot)
   return "closed"
 end
 
+local function translate(slots, from, to)
+  for _, slot in ipairs(slots) do
+    local f = slot.frame
+    slot.frame = {
+      x = to.x + (f.x - from.x) / from.w * to.w,
+      y = to.y + (f.y - from.y) / from.h * to.h,
+      w = f.w / from.w * to.w,
+      h = f.h / from.h * to.h,
+    }
+  end
+end
+
+--- Moves `cluster` to `screen`. A cluster already there trades screens with
+--- it rather than merging, so neither one's numbering changes. Grid frames are
+--- recomputed for the new screen; saved frames keep their place in proportion.
+--- Returns the cluster that came the other way, if any.
+function clusters.moveToScreen(cluster, screen)
+  local from = clusters.screenOf(cluster)
+  local target = screen:getUUID()
+  local other = byScreen[target]
+  if layoutMode ~= "grid" then
+    translate(cluster.slots, from:frame(), screen:frame())
+    if other then translate(other.slots, screen:frame(), from:frame()) end
+  end
+  byScreen[cluster.screenID] = other
+  if other then other.screenID = cluster.screenID end
+  byScreen[target] = cluster
+  cluster.screenID = target
+  clusters.arrange(cluster)
+  if other then clusters.arrange(other) end
+  clusters.persist()
+  return other
+end
+
 function clusters.removeSlot(cluster, slot)
   for index, candidate in ipairs(cluster.slots) do
     if candidate == slot then

@@ -319,7 +319,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+Space` | Window search → add or remove a companion (while a window is enlarged); command bar with the grid in view (§5) |
 | `Hyper+Tab` | Focus the next window on stage: the enlarged one and its companions on screen; with nothing enlarged, the next cluster window |
 | `Hyper+Space` | Layout mode: search any window and bring it here until focus moves on (§3) |
-| `Hyper+pad+` | Move the focused window to the next monitor, keeping its relative position and size (both modes) |
+| `Hyper+pad+` | Layout mode: move the focused window to the next monitor, keeping its relative position and size. Reading mode: move the whole cluster to the next monitor; a cluster already there swaps places with it, so neither numbering changes |
 | `Hyper+L` | Layouts radial: pick the enlarged window's layout cycle |
 | `Hyper+P` | Claude Desktop window: panel commands (§5); the preset chooser needs another key |
 | `Move+…` | Layout positions (§3) |

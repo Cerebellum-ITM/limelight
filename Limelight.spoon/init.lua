@@ -98,7 +98,9 @@ function obj:start()
   hotkeys(globalKeys, config.keys.bind, toggleBind)
   hotkeys(globalKeys, config.keys.save, save)
   hotkeys(globalKeys, config.keys.focus_next, reading.cycleFocus)
-  hotkeys(globalKeys, config.keys.next_screen, layout.moveToNextScreen)
+  hotkeys(globalKeys, config.keys.next_screen, function()
+    if mode == "reading" then reading.moveClusterToNextScreen() else layout.moveToNextScreen() end
+  end)
   hotkeys(globalKeys, config.keys.claude_panels, claude.showPanels)
 
   for _, position in pairs(config.layout.positions) do

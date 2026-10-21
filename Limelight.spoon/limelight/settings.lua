@@ -35,7 +35,7 @@ settings.defaults = {
     -- not "hyper+pad.": cmd+alt+ctrl+shift+period is the macOS sysdiagnose
     -- shortcut
     layouts = "hyper+l",
-    -- a trailing "+" is the key itself
+    -- a trailing "+" is the key itself; reading mode moves the whole cluster
     next_screen = "hyper+pad+",
     -- Claude Desktop windows, both modes: the panel command list. Nothing
     -- system-wide uses hyper+p.
