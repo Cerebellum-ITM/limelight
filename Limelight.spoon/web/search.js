@@ -205,6 +205,9 @@
   });
 
   list.addEventListener("mousemove", (e) => {
+    // WebKit also sends mousemove when the list scrolls under a still pointer,
+    // which would steal the row picked with the arrow keys
+    if (!e.movementX && !e.movementY) return;
     const row = e.target.closest(".row");
     if (row && Number(row.dataset.i) !== selected) {
       selected = Number(row.dataset.i);
