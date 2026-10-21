@@ -77,6 +77,7 @@ function clusters.persist()
         windowID = slot.windowID,
         pid = slot.pid,
         cycle = slot.cycle,
+        panels = slot.panels,
       })
     end
     data[screenID] = { slots = slots }
@@ -138,11 +139,12 @@ function clusters.assign(slot, window)
 end
 
 -- The slot keeps its place in the cluster; what belonged to the old window
--- (its companions and layout cycle) does not carry over.
+-- (its companions, layout cycle and panel layouts) does not carry over.
 function clusters.replace(slot, window)
   slot.bundleID = clusters.bundleOf(window)
   slot.companions = nil
   slot.cycle = nil
+  slot.panels = nil
   clusters.assign(slot, window)
   clusters.persist()
 end

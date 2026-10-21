@@ -37,6 +37,9 @@ settings.defaults = {
     layouts = "hyper+l",
     -- a trailing "+" is the key itself
     next_screen = "hyper+pad+",
+    -- Claude Desktop windows, both modes: the panel command list. Nothing
+    -- system-wide uses hyper+p.
+    claude_panels = "hyper+p",
   },
 
   -- Plain keys captured while navigating (Hyper+N in reading mode).

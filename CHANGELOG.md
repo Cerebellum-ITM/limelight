@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `Hyper+P` on a Claude Desktop window (both modes) opens the command bar
+  with its panel commands: for each open panel (Agentes, Archivos and the
+  rest), expand or collapse it, move it left, right, to the top or to the
+  bottom, fill or tile it, and close it (close rows come last); then the
+  session side panel, sidebar, terminal, changes, browser, files and side
+  chat, split view focus, focus the prompt, keep on top and save panel
+  layout.
+- "Save panel layout" remembers each open panel's expanded state and
+  placement, plus the session side panel, separately for the grid and for
+  when a Claude cluster window is enlarged; reading mode applies them when
+  the window returns to its cell or is enlarged.
 - A busy app that answers Accessibility with no windows no longer makes its
   cluster slots look closed; a slot is dropped only when the app lists its
   windows and that one is missing.

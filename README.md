@@ -36,6 +36,7 @@ plain keys are captured); a toast appears on every switch.
 | `Hyper+W` | Switch mode (entering reading mode restores every cluster) |
 | `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
 | `Hyper+pad+` | Move the focused window to the next monitor (both modes) |
+| `Hyper+P` | On a Claude Desktop window: its panel commands (for each open panel: expand or collapse, move left / right / to top / to bottom, fill, tile, close; then session side panel, sidebar, terminal, changes, browser, files and side chat, split view focus, focus the prompt, keep on top, save panel layout) |
 
 Layout mode, focused window only (`Move` = Hyper by default; the same numbers
 select windows in reading mode):
@@ -64,6 +65,11 @@ Reading mode:
 | `Hyper+Space` | While a window is enlarged: search any window (type to filter by app or title, arrows to move, `Cmd+1..9` or `Enter` to pick; a snapshot of the highlighted one shows beside the list) and add it as a companion; pick it again to remove it |
 | `Hyper+Tab` | Move focus between the enlarged window and its companions on screen, or between the cluster windows when nothing is enlarged |
 | `Hyper+L` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
+
+"Save panel layout" in `Hyper+P` remembers a Claude cluster window's top
+panel size and session side panel, separately for the grid and for when it is
+enlarged; reading mode puts them back each time the window returns to its
+cell or is enlarged.
 
 On entering reading mode, and on returning to the grid with `Hyper+0`, each
 cluster window shows its number for a moment (then it fades out) in a small badge at the
