@@ -17,7 +17,7 @@ local previous
 local previews = {}
 local appIcons = {}
 
-local function appIcon(bundleID)
+function picker.appIcon(bundleID)
   if not bundleID then return nil end
   if appIcons[bundleID] == nil then
     local image = hs.image.imageFromAppBundle(bundleID)
@@ -32,14 +32,15 @@ local function fitted(image)
   return image:setSize({ w = math.floor(size.w * scale), h = math.floor(size.h * scale) })
 end
 
+-- snapshot() is nil without Screen Recording permission or for a window on
+-- another Space; false then, and the page shows a card with the title instead.
+function picker.snapshotURL(window)
+  local image = window and window:snapshot()
+  return image and fitted(image):encodeAsURLString(true, "JPEG") or false
+end
+
 local function sendPreview(windowID)
-  if previews[windowID] == nil then
-    local window = current.windowsByID[windowID]
-    -- snapshot() is nil without Screen Recording permission or for a window on
-    -- another Space; the page then shows a card with the title instead.
-    local image = window and window:snapshot()
-    previews[windowID] = image and fitted(image):encodeAsURLString(true, "JPEG") or false
-  end
+  if previews[windowID] == nil then previews[windowID] = picker.snapshotURL(current.windowsByID[windowID]) end
   local url = previews[windowID]
   webview:evaluateJavaScript(string.format("ll.setPreview(%d, %s)", windowID, url and '"' .. url .. '"' or "null"))
 end
@@ -103,7 +104,7 @@ local function rows(options)
         app = app,
         title = picker.label(window),
         untitled = window:title() == "",
-        icon = appIcon(clusters.bundleOf(window)),
+        icon = picker.appIcon(clusters.bundleOf(window)),
         position = perApp[app] > 1 and (seen[app] .. " of " .. perApp[app]) or nil,
         cluster = clusterIndex,
         companion = choice.companion,
@@ -172,7 +173,7 @@ function picker.show(options)
     context = {
       text = context.text,
       title = context.title,
-      icon = appIcon(context.bundleID),
+      icon = picker.appIcon(context.bundleID),
       quote = context.quote,
       rest = context.rest,
       step = context.step,

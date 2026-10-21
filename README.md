@@ -60,6 +60,7 @@ Reading mode:
 | `Hyper+R` | Replace a cluster window: press its number, then pick the window that takes its place in the grid; picking another cluster window (listed first) swaps the two |
 | `Hyper+0` | Return everything to its place; again sends the cluster behind the other windows on its screen; again brings it back on top |
 | `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
+| `Hyper+Space` | With the grid in view: command bar for the selected window (the one last focused with `Hyper+Tab` or a click): enlarge, close or remove it from the cluster, send the cluster behind or bring it forward, switch to layout mode |
 | `Hyper+Space` | While a window is enlarged: search any window (type to filter by app or title, arrows to move, `Cmd+1..9` or `Enter` to pick; a snapshot of the highlighted one shows beside the list) and add it as a companion; pick it again to remove it |
 | `Hyper+Tab` | Move focus between the enlarged window and its companions on screen, or between the cluster windows when nothing is enlarged |
 | `Hyper+L` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |

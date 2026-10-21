@@ -21,7 +21,8 @@ settings.defaults = {
     window = { "hyper+%d", "hyper+pad%d" },
     -- not hyper+escape: it contains cmd+alt+shift+escape, the macOS force quit
     return_all = { "hyper+0", "hyper+pad0" },
-    -- reading mode: add a companion; layout mode: bring any window here
+    -- reading mode: add a companion, or the command bar while the grid is in
+    -- view; layout mode: bring any window here
     companion = "hyper+space",
     summon = "hyper+space",
     -- opens (or closes) the navigation below in reading mode
