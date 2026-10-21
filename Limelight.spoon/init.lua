@@ -7,6 +7,7 @@ local obj = {
 
 package.path = hs.spoons.scriptPath() .. "?.lua;" .. package.path
 
+local claude = require("limelight.claude")
 local clusters = require("limelight.clusters")
 local layout = require("limelight.layout")
 local reading = require("limelight.reading")
@@ -89,6 +90,7 @@ function obj:start()
   theme.setup(config.appearance)
   ui.setup(config, CONFIG_DIR, setMode)
   reading.setup(config, function() setMode("layout") end)
+  claude.setup(reading.isEnlarged)
 
   hotkeys(globalKeys, config.keys.toggle_mode, function()
     setMode(mode == "layout" and "reading" or "layout")
@@ -97,6 +99,7 @@ function obj:start()
   hotkeys(globalKeys, config.keys.save, save)
   hotkeys(globalKeys, config.keys.focus_next, reading.cycleFocus)
   hotkeys(globalKeys, config.keys.next_screen, layout.moveToNextScreen)
+  hotkeys(globalKeys, config.keys.claude_panels, claude.showPanels)
 
   for _, position in pairs(config.layout.positions) do
     hotkeys(modeKeys.layout, position.keys, function()

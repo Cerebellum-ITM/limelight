@@ -210,6 +210,43 @@ the list short, instead of one row per action and window.
 The enlarged window **stays enlarged**. Switching modes does not restore
 anything; re-entering reading mode does.
 
+### Claude panels
+
+Claude Desktop windows get their own controls, in both modes, through the
+Accessibility tree and the app's "Ver" menu:
+
+- `Hyper+P` on a Claude window opens the command bar with that window's
+  panel commands. Each open panel (found by its "Controles de …" toolbar;
+  "Plugin" shows as Agentes) gets Expand or Collapse, Move left / right / to
+  top / to bottom, Fill and Tile from its own placement menu, and Close.
+  Then come toggle the session side panel, show or hide the sidebar,
+  terminal, changes, browser, files and side chat, focus the next or
+  previous split view, focus the prompt, keep the window on top and save
+  the panel layout. Close rows go last, since Claude cannot reliably reopen
+  a closed panel.
+- An expanded panel is the same as Fill and covers the rest of the window;
+  collapsing it, or choosing a Move item, brings it back tiled at its last
+  position.
+- **Saved layout per state**: "Save panel layout" stores, for each open
+  panel, whether it is expanded and its Move placement, plus the session side
+  panel state (when an expanded panel is not hiding it), on the window's
+  cluster slot under its current state: `grid` (in its cell) or `enlarged`.
+  Reading mode applies the saved layout for the new state shortly after it
+  moves the window into its cell or enlarges it: placement first, then
+  expanded, for the saved panels the window has open. Windows without a
+  layout are left alone. Only cluster windows remember layouts.
+
+Everything hangs on Claude's own labels (Spanish UI), kept in one table at
+the top of `limelight/claude.lua`. Claude updates can rename them, so this
+needs maintenance: a missing control shows "Claude control not found" and
+does nothing. The placement menu opens with the panel button's AXShowMenu
+action and shows up inside the panel's toolbar; it ignores the first Escape
+after opening that way, so Limelight sends Escape until the menu is gone and
+runs menu work one step at a time across all Claude windows. Menu items act
+on Claude's key window, so the window is
+focused first; in a session window opened apart from the main one most of
+the "Ver" items are disabled.
+
 ## 6. Companions and the layout cycle
 
 While a window is enlarged in reading mode it can bring **companions**:
@@ -284,7 +321,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 | `Hyper+Space` | Layout mode: search any window and bring it here until focus moves on (§3) |
 | `Hyper+pad+` | Move the focused window to the next monitor, keeping its relative position and size (both modes) |
 | `Hyper+L` | Layouts radial: pick the enlarged window's layout cycle |
-| `Hyper+P` | Preset chooser (save / apply) |
+| `Hyper+P` | Claude Desktop window: panel commands (§5); the preset chooser needs another key |
 | `Move+…` | Layout positions (§3) |
 
 ### Smooth switches

@@ -1,3 +1,4 @@
+local claude = require("limelight.claude")
 local clusters = require("limelight.clusters")
 local commands = require("limelight.commands")
 local picker = require("limelight.picker")
@@ -54,7 +55,10 @@ local function isInPlace(window, frame)
 end
 
 local function place(slot)
-  if slot.window and not isInPlace(slot.window, slot.frame) then slot.window:setFrame(slot.frame) end
+  if slot.window and not isInPlace(slot.window, slot.frame) then
+    slot.window:setFrame(slot.frame)
+    claude.applyLayout(slot)
+  end
 end
 
 local function show(slot, frame)
@@ -105,16 +109,18 @@ local function stageLayout(cluster, slot, layout)
     window:focus()
   end
   show(slot, mainFrame)
+  claude.applyLayout(slot)
 end
 
+-- Cleared before place() so the slot gets its grid panel layout.
 local function returnEnlarged(cluster)
   local slot = enlarged[cluster.screenID]
+  enlarged[cluster.screenID] = nil
+  steps[cluster.screenID] = nil
   if slot then
     sendCompanionsHome(slot)
     place(slot)
   end
-  enlarged[cluster.screenID] = nil
-  steps[cluster.screenID] = nil
 end
 
 local function enlarge(cluster, slot)
@@ -748,11 +754,16 @@ function reading.editLayouts()
   })
 end
 
--- Slots whose window is away from its saved frame on purpose; saving skips them.
-function reading.isDisplaced(slot)
+function reading.isEnlarged(slot)
   for _, candidate in pairs(enlarged) do
     if candidate == slot then return true end
   end
+  return false
+end
+
+-- Slots whose window is away from its saved frame on purpose; saving skips them.
+function reading.isDisplaced(slot)
+  if reading.isEnlarged(slot) then return true end
   if navigation and navigation.index and navigation.cluster.slots[navigation.index] == slot then return true end
   return slot.window ~= nil and homes[slot.window:id()] ~= nil
 end

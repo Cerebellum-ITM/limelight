@@ -11,6 +11,11 @@
     behind: '<rect x="5.5" y="1.5" width="9" height="7" rx="1.5"/><path d="M3.5 5.5h-1a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-1"/>',
     forward: '<rect x="1.5" y="5.5" width="9" height="7" rx="1.5"/><path d="M5.5 3.5v-1a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-1"/>',
     layout: '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M8 8h6.5"/>',
+    panel: '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M10.5 2.5v11"/>',
+    split: '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11M4 8h2M5 7l1 1-1 1"/>',
+    prompt: '<rect x="1.5" y="4.5" width="13" height="7" rx="1.5"/><path d="M5 6.5v3"/>',
+    pin: '<path d="M6 1.5h4M7 1.5v4L4.5 9h7L9 5.5v-4M8 9v5.5"/>',
+    save: '<path d="M2.5 2.5h8.5l2.5 2.5v8.5h-11z"/><path d="M5 2.5v3.5h5V2.5M5 13.5V9.5h6v4"/>',
   };
   const glyph = (kind) => `<span class="glyph"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${GLYPHS[kind]}</svg></span>`;
 
