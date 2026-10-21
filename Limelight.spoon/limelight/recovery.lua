@@ -37,15 +37,11 @@ local function match(entries, candidates)
   for index, slot in ipairs(unmatched) do clusters.assign(slot, free[index]) end
 end
 
-local function isSameProcess(slot)
-  local app = slot.pid and hs.application.applicationForPID(slot.pid)
-  return app ~= nil and app:bundleID() == slot.bundleID
-end
-
 --- Reattaches every slot to a live window: first by window ID, then, per app,
 --- by counting (as many open windows as missing slots means they are the same
---- ones). A slot whose app is still the same process lost its window because
---- it was closed, so the slot is removed instead of taking another window.
+--- ones). A slot whose app still lists its windows without this one lost it
+--- because it was closed, so the slot is removed instead of taking another
+--- window; an app that lists no windows (busy) leaves its slots untouched.
 --- Returns the slots it could not settle, each as { cluster, slot }. Slots
 --- whose app has no open window are left alone and not returned.
 function recovery.resolve()
@@ -60,11 +56,15 @@ function recovery.resolve()
   for _, cluster in ipairs(clusters.all()) do
     for _, slot in ipairs(cluster.slots) do
       local window = slot.windowID and byID[slot.windowID]
-      if window and clusters.bundleOf(window) == slot.bundleID then
+      local state = "open"
+      if not (window and clusters.bundleOf(window) == slot.bundleID) then state, window = clusters.lookup(slot) end
+      if state == "open" then
         clusters.assign(slot, window)
         taken[window:id()] = true
-      elseif isSameProcess(slot) then
+      elseif state == "closed" then
         table.insert(closed, { cluster = cluster, slot = slot })
+      elseif state == "unknown" then
+        slot.window = nil
       else
         slot.window = nil
         local app = slot.bundleID or ""
