@@ -160,6 +160,22 @@ function clusters.swap(cluster, first, second)
   clusters.persist()
 end
 
+--- Asks the slot's own app where its window is: "open" (with the window),
+--- "closed" (the app lists its windows and this one is not among them),
+--- "gone" (the app quit or was relaunched) or "unknown". An app that is busy,
+--- or slow to answer Accessibility, lists no windows at all; that must never
+--- read as its windows being closed.
+function clusters.lookup(slot)
+  local app = slot.pid and hs.application.applicationForPID(slot.pid)
+  if not app or app:bundleID() ~= slot.bundleID then return "gone" end
+  local windows = app:allWindows()
+  if #windows == 0 then return "unknown" end
+  for _, window in ipairs(windows) do
+    if window:id() == slot.windowID then return "open", window end
+  end
+  return "closed"
+end
+
 function clusters.removeSlot(cluster, slot)
   for index, candidate in ipairs(cluster.slots) do
     if candidate == slot then

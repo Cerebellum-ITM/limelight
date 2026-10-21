@@ -384,11 +384,11 @@ local function flashBadges()
   end)
 end
 
--- Closed means the app is the same process but the window is gone; a quit
--- app keeps its slots so a relaunch can recover them.
+-- Closed means the app still lists its windows and this one is gone (see
+-- clusters.lookup); a quit or silent app keeps its slots.
 local function isClosed(slot)
   if not slot.window or slot.window:isStandard() then return false end
-  return slot.pid ~= nil and hs.application.applicationForPID(slot.pid) ~= nil
+  return clusters.lookup(slot) == "closed"
 end
 
 local function rememberSelection()

@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A busy app that answers Accessibility with no windows no longer makes its
+  cluster slots look closed; a slot is dropped only when the app lists its
+  windows and that one is missing.
 - `Hyper+Space` in reading mode with the grid in view opens a command bar
   with actions for the selected window (the one last focused with Hyper+Tab
   or a click): Enlarge, Close, Remove from cluster, plus Send cluster behind
