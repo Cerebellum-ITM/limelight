@@ -56,7 +56,7 @@ by default the focused window picks the meaning:
   from any window.
 - `Hyper+0` from outside the stage **brings the cluster forward**
   (restoring the grid, or the enlarged window with its companions) and focuses
-  it, so enlarging window 3 from Safari is `Hyper+0`, then `Hyper+3`.
+  it, switching first to the desktop (Space) holding most of its windows, so enlarging window 3 from Safari is `Hyper+0`, then `Hyper+3`.
 - `Hyper+W` opens the **cluster switcher** (§4) when there are two or more
   clusters; with one it does what `Hyper+0` does.
 - The menu bar icon follows the focus; there is no toast, since nothing was

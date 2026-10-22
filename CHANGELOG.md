@@ -54,6 +54,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   its app still running, and the check pauses for a minute when macOS
   announces a logout or shutdown. Close from the command bar still drops the
   window at once.
+- `Hyper+W` and `Hyper+0` from another desktop (Space) now switch to the
+  cluster's desktop before bringing it forward and focusing it, instead of
+  doing nothing. With no cluster on the current monitor, the only cluster
+  there is stands in.
 - Moving a cluster window to another desktop (Space), or reloading while the
   screen is locked, no longer drops it from its cluster: a window counts as
   closed only when the window server no longer lists it either.

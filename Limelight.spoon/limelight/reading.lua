@@ -30,6 +30,9 @@ local CLOSE_CHECK_SECONDS = 1
 local CLOSE_GRACE_SECONDS = 5
 -- A cancelled shutdown sends no event, so the check resumes on its own.
 local POWER_OFF_PAUSE_SECONDS = 60
+-- Longest wait for macOS to finish switching to the cluster's Space.
+local SPACE_SWITCH_SECONDS = 2
+local spaceTimer
 local missingSince = setmetatable({}, { __mode = "k" }) -- slot -> time first seen closed
 local powerWatcher
 local powerOffTimer
@@ -699,14 +702,49 @@ local function openCommands(cluster)
   commands.show(list, clusters.screenOf(cluster))
 end
 
--- Auto mode, focus away from the stage: puts the clusters back over the other
--- windows, enlarged windows with their companions, and focuses `target`'s
--- (or else the target cluster's) enlarged window, or else its selected one.
+-- The Space on the cluster's screen that holds most of its windows.
+local function spaceOf(cluster)
+  local onScreen = {}
+  for _, space in ipairs(hs.spaces.spacesForScreen(cluster.screenID) or {}) do onScreen[space] = 0 end
+  local best
+  for _, slot in ipairs(cluster.slots) do
+    for _, space in ipairs(slot.windowID and hs.spaces.windowSpaces(slot.windowID) or {}) do
+      if onScreen[space] then
+        onScreen[space] = onScreen[space] + 1
+        if not best or onScreen[space] > onScreen[best] then best = space end
+      end
+    end
+  end
+  return best
+end
+
+-- Accessibility only reaches windows on the current Space, so the cluster's
+-- Space has to be in view before its windows can be placed and focused.
+local function showSpace(cluster, onShown)
+  local screen = clusters.screenOf(cluster)
+  local space = spaceOf(cluster)
+  if not space or hs.spaces.activeSpaceOnScreen(screen) == space then return onShown() end
+  hs.spaces.gotoSpace(space)
+  local deadline = hs.timer.secondsSinceEpoch() + SPACE_SWITCH_SECONDS
+  spaceTimer = hs.timer.waitUntil(function()
+    return hs.spaces.activeSpaceOnScreen(screen) == space or hs.timer.secondsSinceEpoch() > deadline
+  end, onShown, 0.1)
+end
+
+-- Auto mode, focus away from the stage: shows the Space the target cluster is
+-- on, puts the clusters back over the other windows, enlarged windows with
+-- their companions, and focuses `target`'s (or else the target cluster's)
+-- enlarged window, or else its selected one. With no cluster on this screen,
+-- the only cluster there is stands in.
 function reading.bringForward(target)
   stopBadges()
   stopNavigation(true)
   target = target or reading.targetCluster()
-  if not target then return ui.toast("No cluster on this screen") end
+  if not target then
+    local active = clusters.active()
+    if #active ~= 1 then return ui.toast("No cluster on this screen") end
+    target = active[1]
+  end
   local function finish()
     isBehind = false
     for _, cluster in ipairs(clusters.active()) do
@@ -732,8 +770,10 @@ function reading.bringForward(target)
     if slot then slot.window:focus() end
     flashBadges()
   end
-  local unresolved = recovery.resolve()
-  if #unresolved > 0 then recovery.reassign(unresolved, finish) else finish() end
+  showSpace(target, function()
+    local unresolved = recovery.resolve()
+    if #unresolved > 0 then recovery.reassign(unresolved, finish) else finish() end
+  end)
 end
 
 -- With two or more clusters on screen, the switcher picks the one to bring
