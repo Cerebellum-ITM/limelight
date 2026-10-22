@@ -27,19 +27,26 @@ Clusters are stored in `~/.config/limelight/clusters.json`.
 
 ## Keys
 
-The app is always in one mode: **layout** or **reading**. The menu bar shows
-which one with an icon and a label (it reads "Navigating", in blue, while
-plain keys are captured); a toast appears on every switch.
+There is no mode to switch: the focused window decides what the keys do.
+While a cluster window (or a companion beside an enlarged one) has focus, the
+keys act on the cluster (**reading**); on any other window they place that
+window (**layout**). The menu bar shows which one applies right now with an
+icon and a label (it reads "Navigating", in blue, while plain keys are
+captured).
+
+`mode = "manual"` in the config brings back the explicit switch: `Hyper+W`
+toggles between layout and reading mode, with a toast on every switch, and
+entering reading mode restores every cluster.
 
 | Key | Action |
 |---|---|
-| `Hyper+W` | Switch mode (entering reading mode restores every cluster) |
+| `Hyper+0` / `Hyper+W` | From a window outside the cluster: bring the cluster back on top and focus it (the enlarged window, or the one last selected). On the cluster: see reading below |
 | `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
-| `Hyper+pad+` | Layout mode: move the focused window to the next monitor. Reading mode: move the whole cluster there (a cluster already on that monitor swaps places) |
+| `Hyper+pad+` | Layout: move the focused window to the next monitor. Reading: move the whole cluster there (a cluster already on that monitor swaps places) |
 | `Hyper+P` | On a Claude Desktop window: its panel commands (for each open panel: expand or collapse, move left / right / to top / to bottom, fill, tile, close; then session side panel, sidebar, terminal, changes, browser, files and side chat, split view focus, focus the prompt, keep on top, save panel layout) |
 
-Layout mode, focused window only (`Move` = Hyper by default; the same numbers
-select windows in reading mode):
+Layout, focused window only (`Move` = Hyper by default; the same numbers
+select windows in reading):
 
 | Key | Position |
 |---|---|
@@ -53,7 +60,8 @@ Cluster windows live in a grid sized to how many there are (2 → halves,
 3 → columns, 4 → 2×2, up to 3×3), numbered in the order they were bound.
 Binding or unbinding reflows the grid.
 
-Reading mode:
+Reading (the focused window is on the cluster; `Hyper+R`, `Hyper+N`,
+`Hyper+L` and `Hyper+Tab` work from anywhere):
 
 | Key | Action |
 |---|---|
@@ -61,7 +69,7 @@ Reading mode:
 | `Hyper+R` | Replace a cluster window: press its number, then pick the window that takes its place in the grid; picking another cluster window (listed first) swaps the two |
 | `Hyper+0` | Return everything to its place; again sends the cluster behind the other windows on its screen; again brings it back on top |
 | `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
-| `Hyper+Space` | With the grid in view: command bar for the selected window (the one last focused with `Hyper+Tab` or a click): enlarge, close or remove it from the cluster, send the cluster behind or bring it forward, switch to layout mode |
+| `Hyper+Space` | With the grid in view: command bar for the selected window (the one last focused with `Hyper+Tab` or a click): enlarge, close or remove it from the cluster, send the cluster behind or bring it forward (and, in manual mode, switch to layout mode) |
 | `Hyper+Space` | While a window is enlarged: search any window (type to filter by app or title, arrows to move, `Cmd+1..9` or `Enter` to pick; a snapshot of the highlighted one shows beside the list) and add it as a companion; pick it again to remove it |
 | `Hyper+Tab` | Move focus between the enlarged window and its companions on screen, or between the cluster windows when nothing is enlarged |
 | `Hyper+L` | Layouts radial: arrows or `Q`/`W` move, `Space` or a number toggles a layout in this window's cycle, `Enter`/`Esc` close |
@@ -71,12 +79,13 @@ panel size and session side panel, separately for the grid and for when it is
 enlarged; reading mode puts them back each time the window returns to its
 cell or is enlarged.
 
-On entering reading mode, and on returning to the grid with `Hyper+0`, each
+On bringing the cluster forward (or entering reading mode), and on returning
+to the grid with `Hyper+0`, each
 cluster window shows its number for a moment (then it fades out) in a small badge at the
 corner nearest the middle of the screen (the focused one in the accent color).
 `badge_seconds` in the config sets how long; 0 turns them off.
 
-`Hyper+W` only switches the mode. In reading mode, `Hyper+N` starts navigating:
+`Hyper+N` starts navigating the cluster:
 plain keys are captured for a few seconds, shown by a pill at the bottom of the screen that counts down: `Q`/`W` or
 arrows move a highlight that previews the window at 60% and dims the rest of
 the screen, `1..9` jump to a window, `Enter` (or a click) enlarges it, `Esc`

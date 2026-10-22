@@ -317,17 +317,20 @@ function ui.setup(config, configDir, onSelectMode)
   end
   menubar = hs.menubar.new()
   menubar:setMenu(function()
-    return {
-      { title = menuStatus(), disabled = true },
-      { title = "-" },
-      { title = "Layout mode", checked = currentMode == "layout", fn = function() onSelectMode("layout") end },
-      { title = "Reading mode", checked = currentMode == "reading", fn = function() onSelectMode("reading") end },
-      { title = "-" },
+    local items = { { title = menuStatus(), disabled = true }, { title = "-" } }
+    if config.mode == "manual" then
+      append(items, {
+        { title = "Layout mode", checked = currentMode == "layout", fn = function() onSelectMode("layout") end },
+        { title = "Reading mode", checked = currentMode == "reading", fn = function() onSelectMode("reading") end },
+        { title = "-" },
+      })
+    end
+    return append(items, {
       { title = "Appearance", menu = appearanceMenu() },
       { title = "Notices", menu = noticesMenu() },
       { title = "Open config folder", fn = function() hs.execute(string.format("open %q", configDir)) end },
       { title = "Reload", fn = hs.reload },
-    }
+    })
   end)
 end
 

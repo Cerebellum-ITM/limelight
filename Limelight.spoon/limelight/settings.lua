@@ -5,21 +5,30 @@ local settings = {}
 -- ("cmd", "alt", ...). A value may also be a list of specs. Keypad keys are
 -- "pad0".."pad9" and "padenter".
 settings.defaults = {
+  -- "auto": no modes to switch; keys act on the cluster while a cluster
+  -- window (or a companion beside an enlarged one) has focus, and place the
+  -- focused window otherwise. "manual": keys.toggle_mode switches between
+  -- layout and reading mode.
+  mode = "auto",
+
   modifiers = {
     hyper = { "cmd", "alt", "ctrl", "shift" },
-    -- Layout keys only live in layout mode and window keys only in reading
-    -- mode, so both can share Hyper.
+    -- Layout keys only act on windows outside the cluster (or only live in
+    -- layout mode) and window keys only on the cluster, so both share Hyper.
     move = { "cmd", "alt", "ctrl", "shift" },
   },
 
   keys = {
+    -- manual mode: switch modes; auto mode: same as return_all
     toggle_mode = "hyper+w",
     bind = "hyper+b",
     -- unbound by default: only "saved" cluster layouts use it, and hyper+s
     -- is a common app launcher shortcut
     save = {},
     window = { "hyper+%d", "hyper+pad%d" },
-    -- not hyper+escape: it contains cmd+alt+shift+escape, the macOS force quit
+    -- not hyper+escape: it contains cmd+alt+shift+escape, the macOS force quit.
+    -- In auto mode, from a window outside the cluster it brings the cluster
+    -- forward and focuses it.
     return_all = { "hyper+0", "hyper+pad0" },
     -- reading mode: add a companion, or the command bar while the grid is in
     -- view; layout mode: bring any window here
