@@ -66,7 +66,7 @@ works from the numeric keypad.
 **[experiment]** Proposed positions:
 
 - `Move+5` — full screen (maximized, not native fullscreen).
-- `Move+4` / `Move+6` — left / right; repeat cycles `1/2 → 2/3 → 1/3`.
+- `Move+4` / `Move+6` — left / right; repeat cycles `1/2 → 2/3 → 1/3 → 3/4 → 1/4`.
 - `Move+8` / `Move+2` — top / bottom half, same cycling.
 - `Move+7/9/1/3` — quadrants (numpad-style corners).
 

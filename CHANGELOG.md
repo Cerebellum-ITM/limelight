@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Repeating `Move+4`, `Move+6`, `Move+8` or `Move+2` in layout mode now
   grows from 1/2 to 2/3 before shrinking to 1/3, the order Raycast uses,
   instead of going 1/2, 1/3, 2/3.
+- The same keys then continue to 3/4 and 1/4, so two windows can share
+  the screen as 3/4 and 1/4.
 
 ### Added
 
