@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Repeating `Move+4`, `Move+6`, `Move+8` or `Move+2` in layout mode now
+  grows from 1/2 to 2/3 before shrinking to 1/3, the order Raycast uses,
+  instead of going 1/2, 1/3, 2/3.
+
 ### Added
 
 - `Hyper+pad+` in reading mode moves the whole cluster to the next monitor; a

@@ -66,10 +66,10 @@ settings.defaults = {
     -- cycles through its frames.
     positions = {
       full = { keys = { "move+5", "move+pad5" }, frames = { { 0, 0, 1, 1 } } },
-      left = { keys = { "move+4", "move+pad4" }, frames = { { 0, 0, 1 / 2, 1 }, { 0, 0, 1 / 3, 1 }, { 0, 0, 2 / 3, 1 } } },
-      right = { keys = { "move+6", "move+pad6" }, frames = { { 1 / 2, 0, 1 / 2, 1 }, { 2 / 3, 0, 1 / 3, 1 }, { 1 / 3, 0, 2 / 3, 1 } } },
-      top = { keys = { "move+8", "move+pad8" }, frames = { { 0, 0, 1, 1 / 2 }, { 0, 0, 1, 1 / 3 }, { 0, 0, 1, 2 / 3 } } },
-      bottom = { keys = { "move+2", "move+pad2" }, frames = { { 0, 1 / 2, 1, 1 / 2 }, { 0, 2 / 3, 1, 1 / 3 }, { 0, 1 / 3, 1, 2 / 3 } } },
+      left = { keys = { "move+4", "move+pad4" }, frames = { { 0, 0, 1 / 2, 1 }, { 0, 0, 2 / 3, 1 }, { 0, 0, 1 / 3, 1 } } },
+      right = { keys = { "move+6", "move+pad6" }, frames = { { 1 / 2, 0, 1 / 2, 1 }, { 1 / 3, 0, 2 / 3, 1 }, { 2 / 3, 0, 1 / 3, 1 } } },
+      top = { keys = { "move+8", "move+pad8" }, frames = { { 0, 0, 1, 1 / 2 }, { 0, 0, 1, 2 / 3 }, { 0, 0, 1, 1 / 3 } } },
+      bottom = { keys = { "move+2", "move+pad2" }, frames = { { 0, 1 / 2, 1, 1 / 2 }, { 0, 1 / 3, 1, 2 / 3 }, { 0, 2 / 3, 1, 1 / 3 } } },
       top_left = { keys = { "move+7", "move+pad7" }, frames = { { 0, 0, 1 / 2, 1 / 2 } } },
       top_right = { keys = { "move+9", "move+pad9" }, frames = { { 1 / 2, 0, 1 / 2, 1 / 2 } } },
       bottom_left = { keys = { "move+1", "move+pad1" }, frames = { { 0, 1 / 2, 1 / 2, 1 / 2 } } },
