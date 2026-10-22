@@ -44,7 +44,7 @@ select windows in reading mode):
 | Key | Position |
 |---|---|
 | `Move+5` | Full screen |
-| `Move+4` / `Move+6` | Left / right; repeat cycles 1/2, 1/3, 2/3 |
+| `Move+4` / `Move+6` | Left / right; repeat cycles 1/2, 2/3, 1/3, 3/4, 1/4 |
 | `Move+8` / `Move+2` | Top / bottom; same cycling |
 | `Move+7` `9` `1` `3` | Quarters |
 | `Hyper+Space` | Search any window and bring it to the monitor you are on; it goes back to its place when focus moves to another window |
