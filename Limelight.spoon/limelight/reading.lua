@@ -20,7 +20,8 @@ local isBehind = false -- the clusters were sent behind the other windows
 local badgeTimer
 local closeWatcher
 -- hs.window.filter would announce closed windows and focus changes but takes
--- seconds to start, so both are checked on this interval in reading mode.
+-- seconds to start, so both are checked on this interval while the clusters
+-- are watched (reading mode, or always in auto mode).
 local CLOSE_CHECK_SECONDS = 1
 -- An app that quits, alone or in a shutdown, closes its windows one by one
 -- while it still lists the rest; a window counts as closed only after it has
@@ -684,14 +685,53 @@ local function openCommands(cluster)
       run = sendAllBehind,
     })
   end
-  table.insert(list, {
-    kind = "layout",
-    name = "Switch to layout mode",
-    label = "Switch mode",
-    description = "Leave reading mode; the windows stay where they are",
-    run = onLayoutMode,
-  })
+  if onLayoutMode then
+    table.insert(list, {
+      kind = "layout",
+      name = "Switch to layout mode",
+      label = "Switch mode",
+      description = "Leave reading mode; the windows stay where they are",
+      run = onLayoutMode,
+    })
+  end
   commands.show(list, clusters.screenOf(cluster))
+end
+
+-- Auto mode, focus away from the stage: puts the clusters back over the other
+-- windows, enlarged windows with their companions, and focuses the target
+-- cluster's enlarged window, or else its selected one.
+function reading.bringForward()
+  stopBadges()
+  stopNavigation(true)
+  local target = reading.targetCluster()
+  if not target then return ui.toast("No cluster on this screen") end
+  local function finish()
+    isBehind = false
+    for _, cluster in ipairs(clusters.active()) do
+      local slot = enlarged[cluster.screenID]
+      if slot then
+        local cycle = cycleOf(slot)
+        steps[cluster.screenID] = math.min(steps[cluster.screenID], #cycle)
+        stageLayout(cluster, slot, cycle[steps[cluster.screenID]])
+      else
+        clusters.arrange(cluster)
+        restore(cluster)
+      end
+    end
+    local slot = enlarged[target.screenID] or selectedSlot(target)
+    if not slot then
+      for _, member in ipairs(target.slots) do
+        if member.window then
+          slot = member
+          break
+        end
+      end
+    end
+    if slot then slot.window:focus() end
+    flashBadges()
+  end
+  local unresolved = recovery.resolve()
+  if #unresolved > 0 then recovery.reassign(unresolved, finish) else finish() end
 end
 
 local function pickCompanion(cluster, reader)
@@ -795,6 +835,13 @@ function reading.editLayouts()
       clusters.persist()
     end,
   })
+end
+
+-- A cluster window, or a companion shown beside an enlarged one. With no
+-- focused window the cluster keys are the only ones that can do anything.
+function reading.isOnStage(window)
+  if not window then return true end
+  return clusters.slotOf(window) ~= nil or homes[window:id()] ~= nil
 end
 
 function reading.isEnlarged(slot)

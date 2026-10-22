@@ -33,7 +33,7 @@ The name: a theater spotlight on the one window that has the stage right now.
 
 | Concept | Meaning |
 |---|---|
-| **Mode** | The app is always in exactly one mode. You *switch* modes; there is no "off" or "exit". |
+| **Mode** | Which meaning a shared key has: layout or reading. By default (`mode = "auto"`) the focused window decides it; `mode = "manual"` keeps an explicit switch. |
 | **Layout mode** | Rectangle-like placement of the focused window. |
 | **Reading mode** | Works on clusters: enlarge one bound window, return it. |
 | **Cluster** | A set of bound windows + their saved layout + a reading zone, all on **one** monitor. |
@@ -41,7 +41,26 @@ The name: a theater spotlight on the one window that has the stage right now.
 | **Preset** | A named, saved cluster layout that can be re-applied. |
 | **Hyper** | The modifier for every shortcut. Assumed already configured (Karabiner / Hyperkey). |
 
-### Mode feedback
+### Mode by focus
+
+Switching modes by hand caused mistakes: pressing a number in the wrong mode,
+or trying to move a window while still in reading mode. Only three keys mean
+different things in each mode (`Hyper+1..9`, `Hyper+Space`, `Hyper+pad+`), so
+by default the focused window picks the meaning:
+
+- **On the stage** (a cluster window, or a companion shown beside an enlarged
+  one) the keys act on the cluster; with no focused window too.
+- **Anywhere else** they place the focused window. A window brought over with
+  the search is not on the stage.
+- Keys only one mode uses (`Hyper+0`, `Hyper+N`, `Hyper+R`, `Hyper+L`) work
+  from any window.
+- `Hyper+0` and `Hyper+W` from outside the stage **bring the cluster forward**
+  (restoring the grid, or the enlarged window with its companions) and focus
+  it, so enlarging window 3 from Safari is `Hyper+0`, then `Hyper+3`.
+- The menu bar icon follows the focus; there is no toast, since nothing was
+  switched.
+
+### Mode feedback (manual mode)
 
 - On every mode switch, a **toast** shows the new mode.
   **[open]** top or bottom of the screen; which monitor (focused one, or all).
@@ -310,7 +329,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 
 | Key | Action |
 |---|---|
-| `Hyper+W` | Toggle mode (layout ↔ reading). Entering reading mode restores the cluster. |
+| `Hyper+W` | Auto mode: same as `Hyper+0` (bring the cluster forward from outside it). Manual mode: toggle layout ↔ reading; entering reading mode restores the cluster. |
 | `Hyper+N` | Reading mode: open / close the navigation state |
 | `Hyper+R` | Reading mode: replace a cluster window (press its number, then pick the new window in the search; it keeps the grid cell, and the old window's companions and layout cycle are dropped; the other cluster windows are listed first, and picking one swaps the two cells) |
 | `Hyper+1..9` | Reading mode: enlarge window N / cycle its layouts |
@@ -402,6 +421,7 @@ a few days and see which decisions survive.
 **Questions the prototype should answer**
 
 1. Is "always in a mode" better than a one-shot "zoom this" shortcut?
+   Daily use said no: mode by focus is now the default.
 2. Do number overlays carry their weight, or is spatial memory enough?
 3. Is discarding manual moves in reading mode freeing or annoying?
 4. Are companions and the layout cycle used often enough to justify them?

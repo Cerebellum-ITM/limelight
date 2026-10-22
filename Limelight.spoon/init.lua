@@ -23,10 +23,64 @@ local config
 local mode
 local globalKeys = {}
 local modeKeys = { layout = {}, reading = {} }
+local modeBindings = {}
+local FOCUS_CHECK_SECONDS = 0.5
+local focusTimer
 
 local function hotkeys(list, value, fn)
   settings.eachKey(value, config.modifiers, function(mods, key)
     table.insert(list, hs.hotkey.new(mods, key, fn))
+  end)
+end
+
+local function modeHotkeys(name, value, fn)
+  settings.eachKey(value, config.modifiers, function(mods, key)
+    table.insert(modeBindings, { mode = name, mods = mods, key = key, fn = fn })
+  end)
+end
+
+-- Auto mode has no switch: the focused window picks what a key does.
+local function focusMode()
+  return reading.isOnStage(hs.window.focusedWindow()) and "reading" or "layout"
+end
+
+local function comboOf(mods, key)
+  local sorted = { table.unpack(mods) }
+  table.sort(sorted)
+  return table.concat(sorted, "+") .. "+" .. key
+end
+
+-- One hotkey per combination: a key both modes use runs the focused mode's
+-- action, a key only one mode uses runs it everywhere.
+local function bindByFocus()
+  local byCombo = {}
+  for _, binding in ipairs(modeBindings) do
+    local combo = comboOf(binding.mods, binding.key)
+    byCombo[combo] = byCombo[combo] or { mods = binding.mods, key = binding.key }
+    byCombo[combo][binding.mode] = binding.fn
+  end
+  for _, entry in pairs(byCombo) do
+    table.insert(globalKeys, hs.hotkey.new(entry.mods, entry.key, function()
+      local fn = entry[focusMode()] or entry.layout or entry.reading
+      fn()
+    end))
+  end
+end
+
+local function bindByMode()
+  for _, binding in ipairs(modeBindings) do
+    table.insert(modeKeys[binding.mode], hs.hotkey.new(binding.mods, binding.key, binding.fn))
+  end
+end
+
+-- The menu bar shows what the keys would do right now.
+local function followFocus()
+  focusTimer = hs.timer.doEvery(FOCUS_CHECK_SECONDS, function()
+    local next = focusMode()
+    if next ~= mode then
+      mode = next
+      ui.setMode(mode)
+    end
   end)
 end
 
@@ -67,7 +121,7 @@ local function toggleBind()
     reading.forget(slot)
     ui.toast("Unbound", "unbound")
   end
-  if mode == "reading" then reading.refresh(cluster) end
+  if config.mode == "auto" or mode == "reading" then reading.refresh(cluster) end
 end
 
 local function save()
@@ -89,40 +143,58 @@ function obj:start()
   recovery.resolve()
   theme.setup(config.appearance)
   ui.setup(config, CONFIG_DIR, setMode)
-  reading.setup(config, function() setMode("layout") end)
+  local isAuto = config.mode == "auto"
+  reading.setup(config, not isAuto and function() setMode("layout") end or nil)
   claude.setup(reading.isEnlarged)
 
-  hotkeys(globalKeys, config.keys.toggle_mode, function()
-    setMode(mode == "layout" and "reading" or "layout")
-  end)
   hotkeys(globalKeys, config.keys.bind, toggleBind)
   hotkeys(globalKeys, config.keys.save, save)
   hotkeys(globalKeys, config.keys.focus_next, reading.cycleFocus)
-  hotkeys(globalKeys, config.keys.next_screen, function()
-    if mode == "reading" then reading.moveClusterToNextScreen() else layout.moveToNextScreen() end
-  end)
   hotkeys(globalKeys, config.keys.claude_panels, claude.showPanels)
 
   for _, position in pairs(config.layout.positions) do
-    hotkeys(modeKeys.layout, position.keys, function()
+    modeHotkeys("layout", position.keys, function()
       layout.apply(position.frames, config.layout.tolerance)
     end)
   end
 
   for index = 1, 9 do
-    hotkeys(modeKeys.reading, settings.numbered(config.keys.window, index), function()
+    modeHotkeys("reading", settings.numbered(config.keys.window, index), function()
       reading.toggleWindow(index)
     end)
   end
-  hotkeys(modeKeys.layout, config.keys.summon, summon.pick)
-  hotkeys(modeKeys.reading, config.keys.return_all, reading.returnAll)
-  hotkeys(modeKeys.reading, config.keys.navigate, reading.toggleNavigation)
-  hotkeys(modeKeys.reading, config.keys.replace, reading.replaceWindow)
-  hotkeys(modeKeys.reading, config.keys.companion, reading.search)
-  hotkeys(modeKeys.reading, config.keys.layouts, reading.editLayouts)
+  modeHotkeys("layout", config.keys.summon, summon.pick)
+  modeHotkeys("layout", config.keys.next_screen, layout.moveToNextScreen)
+  modeHotkeys("reading", config.keys.next_screen, reading.moveClusterToNextScreen)
+  modeHotkeys("reading", config.keys.navigate, reading.toggleNavigation)
+  modeHotkeys("reading", config.keys.replace, reading.replaceWindow)
+  modeHotkeys("reading", config.keys.companion, reading.search)
+  modeHotkeys("reading", config.keys.layouts, reading.editLayouts)
+
+  -- With no modes, the switch key goes to the cluster, same as return_all.
+  if isAuto then
+    for _, keys in ipairs({ config.keys.return_all, config.keys.toggle_mode }) do
+      modeHotkeys("layout", keys, reading.bringForward)
+      modeHotkeys("reading", keys, reading.returnAll)
+    end
+    bindByFocus()
+  else
+    hotkeys(globalKeys, config.keys.toggle_mode, function()
+      setMode(mode == "layout" and "reading" or "layout")
+    end)
+    modeHotkeys("reading", config.keys.return_all, reading.returnAll)
+    bindByMode()
+  end
 
   setEnabled(globalKeys, true)
-  setMode(hs.settings.get(MODE_KEY) == "reading" and "reading" or "layout", true)
+  if isAuto then
+    mode = focusMode()
+    ui.setMode(mode)
+    reading.resume()
+    followFocus()
+  else
+    setMode(hs.settings.get(MODE_KEY) == "reading" and "reading" or "layout", true)
+  end
   return self
 end
 
