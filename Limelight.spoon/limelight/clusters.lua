@@ -162,11 +162,21 @@ function clusters.swap(cluster, first, second)
   clusters.persist()
 end
 
+-- The window server lists every window on every Space, even behind the lock
+-- screen.
+local function isOnWindowServer(slot)
+  for _, info in ipairs(hs.window.list(true)) do
+    if info.kCGWindowNumber == slot.windowID and info.kCGWindowOwnerPID == slot.pid then return true end
+  end
+  return false
+end
+
 --- Asks the slot's own app where its window is: "open" (with the window),
---- "closed" (the app lists its windows and this one is not among them),
---- "gone" (the app quit or was relaunched) or "unknown". An app that is busy,
---- or slow to answer Accessibility, lists no windows at all; that must never
---- read as its windows being closed.
+--- "closed" (neither the app nor the window server lists it), "gone" (the app
+--- quit or was relaunched) or "unknown". An app that is busy, or slow to
+--- answer Accessibility, lists no windows at all, and a window on another
+--- Space or behind the lock screen is not listed either; neither must ever
+--- read as closed.
 function clusters.lookup(slot)
   local app = slot.pid and hs.application.applicationForPID(slot.pid)
   if not app or app:bundleID() ~= slot.bundleID then return "gone" end
@@ -175,7 +185,7 @@ function clusters.lookup(slot)
   for _, window in ipairs(windows) do
     if window:id() == slot.windowID then return "open", window end
   end
-  return "closed"
+  return isOnWindowServer(slot) and "unknown" or "closed"
 end
 
 local function translate(slots, from, to)
