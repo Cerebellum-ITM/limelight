@@ -54,9 +54,11 @@ by default the focused window picks the meaning:
   the search is not on the stage.
 - Keys only one mode uses (`Hyper+0`, `Hyper+N`, `Hyper+R`, `Hyper+L`) work
   from any window.
-- `Hyper+0` and `Hyper+W` from outside the stage **bring the cluster forward**
-  (restoring the grid, or the enlarged window with its companions) and focus
+- `Hyper+0` from outside the stage **brings the cluster forward**
+  (restoring the grid, or the enlarged window with its companions) and focuses
   it, so enlarging window 3 from Safari is `Hyper+0`, then `Hyper+3`.
+- `Hyper+W` opens the **cluster switcher** (§4) when there are two or more
+  clusters; with one it does what `Hyper+0` does.
 - The menu bar icon follows the focus; there is no toast, since nothing was
   switched.
 
@@ -112,6 +114,18 @@ versions broke. Worth revisiting in the native app.
   out of the cluster of the monitor it is on.
 - Windows that are not bound (e.g. Safari) are **never touched** by
   reading mode.
+- Every cluster has a **name**, "Cluster N" by default, renamed from the
+  switcher.
+
+### Cluster switcher
+
+`Hyper+W` lists every saved cluster with its name, monitor and windows, and a
+map of where its windows sit on that monitor. Typing filters by name or
+window title; picking one brings it forward and focuses it on its monitor,
+from any window, on the cluster or not. `⌘R` renames the highlighted
+cluster. A cluster whose monitor is unplugged stays listed, dimmed, and
+cannot be picked. With a single cluster there is nothing to choose:
+`Hyper+W` acts as `Hyper+0`.
 
 ### Layout and numbering
 
@@ -329,7 +343,7 @@ other windows (any app, any monitor, bound or not) shown beside it.
 
 | Key | Action |
 |---|---|
-| `Hyper+W` | Auto mode: same as `Hyper+0` (bring the cluster forward from outside it). Manual mode: toggle layout ↔ reading; entering reading mode restores the cluster. |
+| `Hyper+W` | Auto mode: cluster switcher (§4); with a single cluster, same as `Hyper+0`. Manual mode: toggle layout ↔ reading; entering reading mode restores the cluster. |
 | `Hyper+N` | Reading mode: open / close the navigation state |
 | `Hyper+R` | Reading mode: replace a cluster window (press its number, then pick the new window in the search; it keeps the grid cell, and the old window's companions and layout cycle are dropped; the other cluster windows are listed first, and picking one swaps the two cells) |
 | `Hyper+1..9` | Reading mode: enlarge window N / cycle its layouts |

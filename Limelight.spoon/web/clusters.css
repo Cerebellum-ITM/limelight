@@ -1,0 +1,16 @@
+/* Sizes and pieces the cluster switcher adds on top of search.css. */
+.search { width: 860px; height: 480px; }
+.s-body { grid-template-columns: 320px minmax(0, 1fr); }
+
+.row .stack { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: var(--ll-cluster-soft); color: var(--ll-cluster-strong); font: var(--ll-weight-semibold) 13px var(--ll-font-rounded); }
+.row.off .t1, .row.off .stack { opacity: .5; }
+.row .rename { width: 100%; height: 22px; margin: -2px 0 -1px -4px; padding: 0 4px; border: 0; outline: 0; border-radius: 5px; background: var(--ll-surface-raised); box-shadow: inset 0 0 0 1.5px var(--ll-accent); color: var(--ll-text); font: var(--ll-weight-medium) var(--ll-text-md) var(--ll-font); }
+.chip-off { background: var(--ll-danger-soft); color: var(--ll-danger); }
+
+.monitor { border-radius: 10px; background: var(--ll-surface); box-shadow: var(--ll-shadow-raised); }
+.monitor.off { opacity: .55; }
+.monitor .win { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 6px; overflow: hidden; border-radius: 6px; background: var(--ll-key-fill); box-shadow: inset 0 0 0 1px var(--ll-key-ring); text-align: center; }
+.monitor .win img { width: 28px; height: 28px; flex: none; }
+.monitor .win span { max-width: 100%; font-size: var(--ll-text-xs); color: var(--ll-text-secondary); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.monitor .win b { position: absolute; top: 5px; left: 7px; font: var(--ll-weight-semibold) 11px var(--ll-font-rounded); color: var(--ll-text-tertiary); }
+.unreachable { color: var(--ll-danger); }

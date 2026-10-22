@@ -19,8 +19,11 @@ settings.defaults = {
   },
 
   keys = {
-    -- manual mode: switch modes; auto mode: same as return_all
+    -- manual mode only: switch modes
     toggle_mode = "hyper+w",
+    -- auto mode: pick a cluster to bring forward and focus; with a single
+    -- cluster, same as return_all
+    clusters = "hyper+w",
     bind = "hyper+b",
     -- unbound by default: only "saved" cluster layouts use it, and hyper+s
     -- is a common app launcher shortcut

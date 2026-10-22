@@ -40,7 +40,8 @@ entering reading mode restores every cluster.
 
 | Key | Action |
 |---|---|
-| `Hyper+0` / `Hyper+W` | From a window outside the cluster: bring the cluster back on top and focus it (the enlarged window, or the one last selected). On the cluster: see reading below |
+| `Hyper+0` | From a window outside the cluster: bring the cluster back on top and focus it (the enlarged window, or the one last selected). On the cluster: see reading below |
+| `Hyper+W` | With two or more clusters: a switcher listing every saved cluster; pick one to bring it forward and focus it on its monitor, `⌘R` renames the highlighted one. With a single cluster: same as `Hyper+0` |
 | `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
 | `Hyper+pad+` | Layout: move the focused window to the next monitor. Reading: move the whole cluster there (a cluster already on that monitor swaps places) |
 | `Hyper+P` | On a Claude Desktop window: its panel commands (for each open panel: expand or collapse, move left / right / to top / to bottom, fill, tile, close; then session side panel, sidebar, terminal, changes, browser, files and side chat, split view focus, focus the prompt, keep on top, save panel layout) |

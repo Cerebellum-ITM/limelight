@@ -54,20 +54,39 @@ local function reflow(cluster)
   end
 end
 
+-- "Cluster N" with the lowest N no other cluster uses.
+local function defaultName()
+  local taken = {}
+  for _, cluster in pairs(byScreen) do
+    if cluster.name then taken[cluster.name] = true end
+  end
+  local number = 1
+  while taken["Cluster " .. number] do number = number + 1 end
+  return "Cluster " .. number
+end
+
 function clusters.load(path, mode)
   storePath = path
   layoutMode = mode
   byScreen = hs.fs.attributes(path) and hs.json.read(path) or {}
+  local unnamed = {}
   for screenID, cluster in pairs(byScreen) do
     cluster.screenID = screenID
     cluster.slots = cluster.slots or {}
+    if not cluster.name then table.insert(unnamed, cluster) end
     clusters.arrange(cluster)
   end
+  table.sort(unnamed, function(a, b) return a.screenID < b.screenID end)
+  for _, cluster in ipairs(unnamed) do cluster.name = defaultName() end
 end
 
+-- The monitor's name is kept so a cluster whose monitor is unplugged can
+-- still say where it lives.
 function clusters.persist()
   local data = {}
   for screenID, cluster in pairs(byScreen) do
+    local screen = clusters.screenOf(cluster)
+    if screen then cluster.screenName = screen:name() end
     local slots = {}
     for _, slot in ipairs(cluster.slots) do
       table.insert(slots, {
@@ -80,7 +99,7 @@ function clusters.persist()
         panels = slot.panels,
       })
     end
-    data[screenID] = { slots = slots }
+    data[screenID] = { name = cluster.name, screenName = cluster.screenName, slots = slots }
   end
   hs.json.write(data, storePath, true, true)
 end
@@ -88,7 +107,13 @@ end
 function clusters.all()
   local list = {}
   for _, cluster in pairs(byScreen) do table.insert(list, cluster) end
+  table.sort(list, function(a, b) return a.name < b.name end)
   return list
+end
+
+function clusters.rename(cluster, name)
+  cluster.name = name
+  clusters.persist()
 end
 
 function clusters.screenOf(cluster)
@@ -233,7 +258,7 @@ function clusters.toggleBind(window)
   end
 
   local screenID = window:screen():getUUID()
-  cluster = byScreen[screenID] or { screenID = screenID, slots = {} }
+  cluster = byScreen[screenID] or { screenID = screenID, name = defaultName(), slots = {} }
   byScreen[screenID] = cluster
   slot = { frame = rect(window:frame()), bundleID = clusters.bundleOf(window) }
   clusters.assign(slot, window)
