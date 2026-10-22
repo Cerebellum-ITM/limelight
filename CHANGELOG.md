@@ -13,8 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `Hyper+1..9`, `Hyper+Space` and `Hyper+pad+` act on the cluster; on any
   other window they place that window. The menu bar follows the focus. Set
   `mode = "manual"` to keep the explicit switch.
-- `Hyper+0` and `Hyper+W` from a window outside the cluster bring the cluster
-  back on top and focus its enlarged window, or the one last selected; on the
+- `Hyper+0` from a window outside the cluster brings the cluster
+  back on top and focuses its enlarged window, or the one last selected; on the
   cluster, `Hyper+0` still returns everything and sends the cluster behind.
 
 - Repeating `Move+4`, `Move+6`, `Move+8` or `Move+2` in layout mode now
@@ -24,6 +24,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the screen as 3/4 and 1/4.
 
 ### Added
+
+- `Hyper+W` opens a cluster switcher when there are two or more clusters: it
+  lists every saved cluster with its monitor and a map of its windows, and
+  picking one brings it forward and focuses it on its monitor. With a single
+  cluster `Hyper+W` still acts as `Hyper+0`.
+- Clusters have names, "Cluster 1", "Cluster 2"… by default; `⌘R` in the
+  switcher renames the highlighted one. The name and the monitor's name are
+  saved in `clusters.json`.
 
 - `Hyper+pad+` in reading mode moves the whole cluster to the next monitor; a
   cluster already there swaps places with it.

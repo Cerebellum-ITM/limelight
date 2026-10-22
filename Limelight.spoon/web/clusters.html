@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cluster switcher</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="search.css">
+<link rel="stylesheet" href="clusters.css">
+</head>
+<body>
+<div class="search" id="panel" role="dialog" aria-label="Cluster switcher">
+  <div class="s-field">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+    <input id="query" type="text" autocomplete="off" spellcheck="false" placeholder="Go to cluster" aria-label="Search clusters">
+    <span class="count" id="count"></span>
+  </div>
+  <div class="s-body">
+    <div class="s-list" id="list" role="listbox" aria-label="Clusters"></div>
+    <div class="s-preview">
+      <div class="shot-area" id="shot"></div>
+      <div class="meta" id="meta"></div>
+    </div>
+  </div>
+  <div class="s-foot" id="foot"></div>
+</div>
+<script src="clusters.js"></script>
+</body>
+</html>

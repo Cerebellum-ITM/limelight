@@ -171,12 +171,11 @@ function obj:start()
   modeHotkeys("reading", config.keys.companion, reading.search)
   modeHotkeys("reading", config.keys.layouts, reading.editLayouts)
 
-  -- With no modes, the switch key goes to the cluster, same as return_all.
   if isAuto then
-    for _, keys in ipairs({ config.keys.return_all, config.keys.toggle_mode }) do
-      modeHotkeys("layout", keys, reading.bringForward)
-      modeHotkeys("reading", keys, reading.returnAll)
-    end
+    modeHotkeys("layout", config.keys.return_all, reading.bringForward)
+    modeHotkeys("reading", config.keys.return_all, reading.returnAll)
+    modeHotkeys("layout", config.keys.clusters, function() reading.pickCluster(reading.bringForward) end)
+    modeHotkeys("reading", config.keys.clusters, function() reading.pickCluster(reading.returnAll) end)
     bindByFocus()
   else
     hotkeys(globalKeys, config.keys.toggle_mode, function()

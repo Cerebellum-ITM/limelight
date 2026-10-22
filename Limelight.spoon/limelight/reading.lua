@@ -6,6 +6,7 @@ local radial = require("limelight.radial")
 local recovery = require("limelight.recovery")
 local settings = require("limelight.settings")
 local stage = require("limelight.stage")
+local switcher = require("limelight.switcher")
 local ui = require("limelight.ui")
 
 local reading = {}
@@ -462,6 +463,7 @@ function reading.setup(userConfig, switchToLayout)
   radial.setup(config)
   picker.setup()
   commands.setup()
+  switcher.setup()
   local keys = config.navigation.keys
   local mods = config.modifiers
   modal = hs.hotkey.modal.new()
@@ -698,12 +700,12 @@ local function openCommands(cluster)
 end
 
 -- Auto mode, focus away from the stage: puts the clusters back over the other
--- windows, enlarged windows with their companions, and focuses the target
--- cluster's enlarged window, or else its selected one.
-function reading.bringForward()
+-- windows, enlarged windows with their companions, and focuses `target`'s
+-- (or else the target cluster's) enlarged window, or else its selected one.
+function reading.bringForward(target)
   stopBadges()
   stopNavigation(true)
-  local target = reading.targetCluster()
+  target = target or reading.targetCluster()
   if not target then return ui.toast("No cluster on this screen") end
   local function finish()
     isBehind = false
@@ -732,6 +734,15 @@ function reading.bringForward()
   end
   local unresolved = recovery.resolve()
   if #unresolved > 0 then recovery.reassign(unresolved, finish) else finish() end
+end
+
+-- With two or more clusters on screen, the switcher picks the one to bring
+-- forward and focus; with fewer there is nothing to choose and `fallback` runs.
+function reading.pickCluster(fallback)
+  if #clusters.active() < 2 then return fallback() end
+  stopBadges()
+  stopNavigation(true)
+  switcher.show(reading.targetCluster(), reading.bringForward)
 end
 
 local function pickCompanion(cluster, reader)
