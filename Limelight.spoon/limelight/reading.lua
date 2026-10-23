@@ -17,7 +17,7 @@ local selected -- the cluster window the command bar acts on
 local enlarged = {} -- screen UUID -> slot
 local steps = {} -- screen UUID -> position in the enlarged slot's layout cycle
 local homes = {} -- companion window ID -> { window, frame, owner } while on stage
-local isBehind = false -- the clusters were sent behind the other windows
+local behind = {} -- screen UUID -> true while that cluster is behind the other windows
 local badgeTimer
 local closeWatcher
 -- hs.window.filter would announce closed windows and focus changes but takes
@@ -369,15 +369,15 @@ local function replaceSlot(index)
   })
 end
 
--- None while navigation or replace draw their own badges, while the cluster
--- is behind other windows, or on a screen whose window is enlarged.
+-- None while navigation or replace draw their own badges, and none for a
+-- cluster behind other windows or whose window is enlarged.
 local function badgeEntries()
-  if navigation or replacing or isBehind then return {} end
+  if navigation or replacing then return {} end
   local focused = hs.window.focusedWindow()
   local focusedID = focused and focused:id()
   local entries = {}
   for _, cluster in ipairs(clusters.active()) do
-    if not enlarged[cluster.screenID] then
+    if not enlarged[cluster.screenID] and not behind[cluster.screenID] then
       local area = zone(cluster)
       for index, slot in ipairs(cluster.slots) do
         if slot.window then
@@ -514,7 +514,7 @@ function reading.enter()
     for _, slot in pairs(enlarged) do sendCompanionsHome(slot) end
     enlarged = {}
     steps = {}
-    isBehind = false
+    behind = {}
     for _, cluster in ipairs(clusters.active()) do
       clusters.arrange(cluster)
       restore(cluster)
@@ -581,38 +581,35 @@ function reading.toggleWindow(index)
   local slot = cluster and cluster.slots[index]
   if not slot then return ui.toast("No window " .. index) end
   if not slot.window then return ui.toast("Window " .. index .. " is not open") end
-  isBehind = false
+  behind[cluster.screenID] = nil
   if enlarged[cluster.screenID] == slot then advance(cluster) else enlarge(cluster, slot) end
 end
 
-local function sendAllBehind()
-  local anyRaised = false
-  for _, cluster in ipairs(clusters.active()) do
-    if sendBehind(cluster) then anyRaised = true end
-  end
-  if not anyRaised then return ui.toast("No other windows to bring forward") end
-  isBehind = true
+function reading.hide(cluster)
+  if not sendBehind(cluster) then return ui.toast("No other windows to bring forward") end
+  behind[cluster.screenID] = true
   ui.toast("Cluster sent behind")
 end
 
-local function returnEverything()
-  isBehind = false
+local function returnCluster(cluster)
+  behind[cluster.screenID] = nil
+  returnEnlarged(cluster)
   -- companions were focused last, so without restore() they would stay on
   -- top of the cluster after going back to their own frames
-  for _, cluster in ipairs(clusters.active()) do
-    returnEnlarged(cluster)
-    restore(cluster)
-  end
+  restore(cluster)
   flashBadges()
 end
 
--- Steps through three states: windows back in place and on top, then the
--- clusters behind everything else, then on top again.
+-- Steps the target cluster through three states: windows back in place and
+-- on top, then behind everything else, then on top again. Other clusters
+-- stay as they are.
 function reading.returnAll()
   stopBadges()
   stopNavigation(true)
-  if next(enlarged) == nil and not isBehind then return sendAllBehind() end
-  returnEverything()
+  local cluster = reading.targetCluster()
+  if not cluster then return ui.toast("No cluster on this screen") end
+  if not enlarged[cluster.screenID] and not behind[cluster.screenID] then return reading.hide(cluster) end
+  returnCluster(cluster)
 end
 
 local function slotCommand(slot, index, fields)
@@ -645,7 +642,7 @@ local function openCommands(cluster)
       name = "Enlarge",
       label = "Enlarge",
       run = function()
-        isBehind = false
+        behind[cluster.screenID] = nil
         enlarge(cluster, slot)
       end,
     }))
@@ -673,13 +670,13 @@ local function openCommands(cluster)
       end,
     }))
   end
-  if isBehind then
+  if behind[cluster.screenID] then
     table.insert(list, {
       kind = "forward",
       name = "Bring cluster forward",
       label = "Bring forward",
       description = "Raise the cluster windows over everything else",
-      run = returnEverything,
+      run = function() returnCluster(cluster) end,
     })
   else
     table.insert(list, {
@@ -687,7 +684,7 @@ local function openCommands(cluster)
       name = "Send cluster behind",
       label = "Send behind",
       description = "Raise the other windows on this screen over the cluster",
-      run = sendAllBehind,
+      run = function() reading.hide(cluster) end,
     })
   end
   if onLayoutMode then
@@ -731,10 +728,10 @@ local function showSpace(cluster, onShown)
   end, onShown, 0.1)
 end
 
--- Auto mode, focus away from the stage: shows the Space the target cluster is
--- on, puts the clusters back over the other windows, enlarged windows with
--- their companions, and focuses `target`'s (or else the target cluster's)
--- enlarged window, or else its selected one. With no cluster on this screen,
+-- Auto mode, focus away from the stage: shows the Space `target` (or else
+-- the target cluster) is on, puts it back over the other windows, an enlarged
+-- window with its companions, and focuses that enlarged window, or else the
+-- selected one. Other clusters stay as they are. With no cluster on this screen,
 -- the only cluster there is stands in.
 function reading.bringForward(target)
   stopBadges()
@@ -746,19 +743,17 @@ function reading.bringForward(target)
     target = active[1]
   end
   local function finish()
-    isBehind = false
-    for _, cluster in ipairs(clusters.active()) do
-      local slot = enlarged[cluster.screenID]
-      if slot then
-        local cycle = cycleOf(slot)
-        steps[cluster.screenID] = math.min(steps[cluster.screenID], #cycle)
-        stageLayout(cluster, slot, cycle[steps[cluster.screenID]])
-      else
-        clusters.arrange(cluster)
-        restore(cluster)
-      end
+    behind[target.screenID] = nil
+    local reader = enlarged[target.screenID]
+    if reader then
+      local cycle = cycleOf(reader)
+      steps[target.screenID] = math.min(steps[target.screenID], #cycle)
+      stageLayout(target, reader, cycle[steps[target.screenID]])
+    else
+      clusters.arrange(target)
+      restore(target)
     end
-    local slot = enlarged[target.screenID] or selectedSlot(target)
+    local slot = reader or selectedSlot(target)
     if not slot then
       for _, member in ipairs(target.slots) do
         if member.window then
@@ -776,13 +771,34 @@ function reading.bringForward(target)
   end)
 end
 
--- With two or more clusters on screen, the switcher picks the one to bring
--- forward and focus; with fewer there is nothing to choose and `fallback` runs.
+-- In view: on its screen's current Space, not sent behind, and over the other
+-- windows there.
+local function isShown(cluster)
+  local screen = clusters.screenOf(cluster)
+  if not screen or behind[cluster.screenID] then return false end
+  local space = spaceOf(cluster)
+  if space and hs.spaces.activeSpaceOnScreen(screen) ~= space then return false end
+  return isOnTop(cluster)
+end
+
+-- With two or more clusters on screen, the switcher toggles the one picked:
+-- a cluster in view is hidden, any other is brought forward and focused.
+-- Pressed again, it closes the switcher. With fewer there is nothing to
+-- choose and `fallback` runs.
 function reading.pickCluster(fallback)
+  if switcher.isOpen() then return switcher.close() end
   if #clusters.active() < 2 then return fallback() end
   stopBadges()
   stopNavigation(true)
-  switcher.show(reading.targetCluster(), reading.bringForward)
+  -- measured before the switcher takes focus
+  local shown = {}
+  for _, cluster in ipairs(clusters.active()) do shown[cluster] = isShown(cluster) end
+  switcher.show({
+    isShown = function(cluster) return shown[cluster] == true end,
+    onPick = function(cluster)
+      if shown[cluster] then reading.hide(cluster) else reading.bringForward(cluster) end
+    end,
+  })
 end
 
 local function pickCompanion(cluster, reader)

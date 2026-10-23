@@ -119,13 +119,15 @@ versions broke. Worth revisiting in the native app.
 
 ### Cluster switcher
 
-`Hyper+W` lists every saved cluster with its name, monitor and windows, and a
-map of where its windows sit on that monitor. Typing filters by name or
-window title; picking one brings it forward and focuses it on its monitor,
-from any window, on the cluster or not. `⌘R` renames the highlighted
-cluster. A cluster whose monitor is unplugged stays listed, dimmed, and
-cannot be picked. With a single cluster there is nothing to choose:
-`Hyper+W` acts as `Hyper+0`.
+`Hyper+W` lists every saved cluster with its name, monitor, windows, whether
+it is shown or hidden, and a map of where its windows sit on that monitor.
+Typing filters by name or window title. Picking one toggles it, from any
+window: a cluster in view (on its screen's current Space, over the other
+windows) is sent behind, any other is brought forward and focused on its
+monitor. `⌘N` renames the highlighted cluster (`⌘R` belongs to Hammerspoon's
+menu), and `Hyper+W` again closes the switcher. A cluster whose monitor is
+unplugged stays listed, dimmed, and cannot be picked. With a single cluster
+there is nothing to choose: `Hyper+W` acts as `Hyper+0`.
 
 ### Layout and numbering
 
@@ -202,7 +204,7 @@ detected) or only when the user re-enters reading mode / triggers it.
 | `Hyper+N` | Enlarge window N over the reading zone (on top, covers the others; **no reflow** of the rest). |
 | `Hyper+N` again | Next layout in window N's cycle (§6); with a single layout, return it to its place. |
 | `Hyper+M` (another number) | Return the current one, enlarge M. |
-| `Hyper+0` | Return everything to its place. Pressed again with everything in place, it sends the cluster behind the other windows on its screen (to work on something else); again brings the cluster back on top. |
+| `Hyper+0` | Return the target cluster's windows to their place. Pressed again with everything in place, it sends that cluster behind the other windows on its screen (to work on something else); again brings it back on top. Each cluster is shown or hidden on its own. |
 
 `Hyper+5` is deliberately **not** "full screen" here, because the numbers
 are window indices in this mode.

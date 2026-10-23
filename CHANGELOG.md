@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `Hyper+0` from a window outside the cluster brings the cluster
   back on top and focuses its enlarged window, or the one last selected; on the
   cluster, `Hyper+0` still returns everything and sends the cluster behind.
+- `Hyper+0` acts on one cluster only: it returns, sends behind or brings back
+  the cluster of the focused screen and leaves the other clusters alone,
+  instead of hiding every cluster at once.
 
 - Repeating `Move+4`, `Move+6`, `Move+8` or `Move+2` in layout mode now
   grows from 1/2 to 2/3 before shrinking to 1/3, the order Raycast uses,
@@ -26,10 +29,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - `Hyper+W` opens a cluster switcher when there are two or more clusters: it
-  lists every saved cluster with its monitor and a map of its windows, and
-  picking one brings it forward and focuses it on its monitor. With a single
-  cluster `Hyper+W` still acts as `Hyper+0`.
-- Clusters have names, "Cluster 1", "Cluster 2"… by default; `⌘R` in the
+  lists every saved cluster with its monitor, a map of its windows and
+  whether it is shown or hidden. Picking one toggles it: a cluster in view is
+  sent behind, any other is brought forward and focused on its monitor.
+  `Hyper+W` again closes the switcher. With a single cluster `Hyper+W` still
+  acts as `Hyper+0`.
+- Clusters have names, "Cluster 1", "Cluster 2"… by default; `⌘N` in the
   switcher renames the highlighted one. The name and the monitor's name are
   saved in `clusters.json`.
 

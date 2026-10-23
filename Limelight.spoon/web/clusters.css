@@ -5,6 +5,7 @@
 .row .stack { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: var(--ll-cluster-soft); color: var(--ll-cluster-strong); font: var(--ll-weight-semibold) 13px var(--ll-font-rounded); }
 .row.off .t1, .row.off .stack { opacity: .5; }
 .row .rename { width: 100%; height: 22px; margin: -2px 0 -1px -4px; padding: 0 4px; border: 0; outline: 0; border-radius: 5px; background: var(--ll-surface-raised); box-shadow: inset 0 0 0 1.5px var(--ll-accent); color: var(--ll-text); font: var(--ll-weight-medium) var(--ll-text-md) var(--ll-font); }
+.chip-hidden { background: var(--ll-key-fill); color: var(--ll-text-secondary); box-shadow: inset 0 0 0 1px var(--ll-key-ring); }
 .chip-off { background: var(--ll-danger-soft); color: var(--ll-danger); }
 
 .monitor { border-radius: 10px; background: var(--ll-surface); box-shadow: var(--ll-shadow-raised); }
