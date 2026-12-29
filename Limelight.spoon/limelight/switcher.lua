@@ -15,13 +15,12 @@ local previous
 
 -- Losing focus to another window keeps that window focused; every other way
 -- out gives focus back to the window that had it.
-local function finish(cluster, restoreFocus)
+local function finish(restoreFocus, action, cluster)
   if not current then return end
-  local options = current
   current = nil
   webview:hide()
   if restoreFocus and previous then previous:focus() end
-  if cluster then options.onChoice(cluster) end
+  if action then action(cluster) end
 end
 
 local function onMessage(message)
@@ -29,12 +28,14 @@ local function onMessage(message)
   if not current then return end
   local cluster = body.id and current.clusters[body.id]
   if body.type == "pick" then
-    if clusters.screenOf(cluster) then return finish(cluster, false) end
-    webview:evaluateJavaScript("ll.unreachable(" .. body.id .. ")")
+    if not clusters.screenOf(cluster) then
+      return webview:evaluateJavaScript("ll.unreachable(" .. body.id .. ")")
+    end
+    finish(false, current.onPick, cluster)
   elseif body.type == "rename" then
     clusters.rename(cluster, body.name)
   elseif body.type == "cancel" then
-    finish(nil, true)
+    finish(true)
   end
 end
 
@@ -49,7 +50,7 @@ local function bounds(slots)
   return { x = left, y = top, w = right - left, h = bottom - top }
 end
 
-local function rows(list, here)
+local function rows(list, isShown)
   local result = {}
   for id, cluster in ipairs(list) do
     local screen = clusters.screenOf(cluster)
@@ -68,7 +69,7 @@ local function rows(list, here)
       name = cluster.name,
       screen = screen and screen:name() or cluster.screenName or "Unknown monitor",
       connected = screen ~= nil,
-      here = cluster == here,
+      shown = isShown(cluster),
       area = screen and screen:frame().table or bounds(cluster.slots),
       windows = windows,
     })
@@ -89,22 +90,32 @@ function switcher.setup()
   webview:level(hs.drawing.windowLevels.modalPanel)
   webview:behaviorAsLabels({ "canJoinAllSpaces" })
   webview:windowCallback(function(action, _, hasFocus)
-    if action == "focusChange" and not hasFocus then finish(nil, false) end
+    if action == "focusChange" and not hasFocus then finish(false) end
   end)
   webview:url("file://" .. theme.root .. "web/clusters.html")
 end
 
+function switcher.isOpen()
+  return current ~= nil
+end
+
+function switcher.close()
+  finish(true)
+end
+
 --- Opens the switcher on the focused screen with every saved cluster: typing
 --- filters by name and window title, arrows move, Cmd+1..9 or Enter or a
---- click pick, Cmd+R renames the highlighted cluster, Escape or clicking
---- elsewhere closes it. A cluster whose monitor is unplugged is listed but
---- cannot be picked. Renames are saved as they are made.
+--- click pick a cluster, Cmd+N renames the highlighted one, Escape or
+--- clicking elsewhere closes the switcher. A cluster whose monitor is
+--- unplugged is listed but cannot be picked. Renames are saved as they are
+--- made. (Cmd+R belongs to Hammerspoon's menu.)
 ---
---- here: the cluster on the focused window's screen, tagged in the list
---- onChoice: gets the picked cluster
-function switcher.show(here, onChoice)
+--- options:
+---   isShown: tells whether a cluster is in view; picking it then hides it
+---   onPick: gets the picked cluster
+function switcher.show(options)
   local list = clusters.all()
-  current = { clusters = list, onChoice = onChoice }
+  current = { clusters = list, onPick = options.onPick }
   previous = hs.window.focusedWindow()
   local area = hs.screen.mainScreen():frame()
   webview:frame({
@@ -113,7 +124,7 @@ function switcher.show(here, onChoice)
     w = PANEL.w + 2 * MARGIN,
     h = PANEL.h + 2 * MARGIN,
   })
-  webview:evaluateJavaScript("ll.open(" .. hs.json.encode({ theme = theme.appearance(), rows = rows(list, here) }) .. ")")
+  webview:evaluateJavaScript("ll.open(" .. hs.json.encode({ theme = theme.appearance(), rows = rows(list, options.isShown) }) .. ")")
   webview:show()
   webview:hswindow():focus()
 end

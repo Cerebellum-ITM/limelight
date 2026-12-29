@@ -1,6 +1,7 @@
 // Cluster switcher. Lua calls ll.open(data) before showing the webview and
 // ll.unreachable(id) when the picked cluster's monitor is unplugged; the page
 // answers through the "limelight" message handler with pick, rename and cancel.
+// Picking a cluster in view hides it; picking any other brings it forward.
 (function () {
   "use strict";
 
@@ -47,7 +48,8 @@
       : `<span class="t1">${esc(row.name)}</span>`;
     const chip = !row.connected
       ? '<span class="chip chip-off">Unplugged</span>'
-      : row.here ? '<span class="chip chip-cluster">This screen</span>' : "";
+      : row.shown ? '<span class="chip chip-cluster">Shown</span>'
+      : '<span class="chip chip-hidden">Hidden</span>';
     const key = i < 9 ? `<span class="kbd">⌘${i + 1}</span>` : "";
     return `<div class="row${sel}${off}" data-i="${i}" role="option"><span class="stack">${row.windows.length}</span><span class="tx">${name}<span class="t2">${plural(row.windows.length, "window")} · ${esc(row.screen)}</span></span><span class="end">${chip}${key}</span></div>`;
   }
@@ -90,7 +92,7 @@
   function renderFoot() {
     const hints = renaming !== null
       ? [["↵", "save name"], ["esc", "cancel"]]
-      : [["⌘R", "rename"], ["↵", "go to cluster"], ["esc", "close"]];
+      : [["⌘N", "rename"], ["↵", shown[selected] && shown[selected].shown ? "hide" : "go to cluster"], ["esc", "close"]];
     $("foot").innerHTML =
       `<span class="hints"><span class="hint"><span class="kbd">↑</span><span class="kbd">↓</span> move</span><span class="hint"><span class="kbd">⌘1–9</span> pick</span></span>` +
       `<span class="hints">${hints.map(([key, text], i) => `<span class="hint${i === hints.length - 2 ? " primary" : ""}"><span class="kbd">${key}</span>${text}</span>`).join("")}</span>`;
@@ -158,7 +160,7 @@
     } else if (e.key === "Enter") {
       e.preventDefault();
       pick(selected);
-    } else if (e.metaKey && e.key === "r") {
+    } else if (e.metaKey && e.key === "n") {
       e.preventDefault();
       startRename();
     } else if (e.metaKey && /^[1-9]$/.test(e.key)) {

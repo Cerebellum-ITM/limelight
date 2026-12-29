@@ -40,8 +40,8 @@ entering reading mode restores every cluster.
 
 | Key | Action |
 |---|---|
-| `Hyper+0` | From a window outside the cluster: bring the cluster back on top and focus it (the enlarged window, or the one last selected). On the cluster: see reading below |
-| `Hyper+W` | With two or more clusters: a switcher listing every saved cluster; pick one to bring it forward and focus it on its monitor, `⌘R` renames the highlighted one. With a single cluster: same as `Hyper+0` |
+| `Hyper+0` | From a window outside the cluster: bring the cluster back on top and focus it (the enlarged window, or the one last selected), switching first to the desktop (Space) it is on. On the cluster: see reading below |
+| `Hyper+W` | With two or more clusters: a switcher listing every saved cluster, shown or hidden; picking one toggles it: a cluster in view is hidden, any other is brought forward and focused on its monitor. `⌘N` renames the highlighted one; `Hyper+W` again closes the switcher. With a single cluster: same as `Hyper+0` |
 | `Hyper+B` | Bind / unbind the focused window to the cluster of its screen |
 | `Hyper+pad+` | Layout: move the focused window to the next monitor. Reading: move the whole cluster there (a cluster already on that monitor swaps places) |
 | `Hyper+P` | On a Claude Desktop window: its panel commands (for each open panel: expand or collapse, move left / right / to top / to bottom, fill, tile, close; then session side panel, sidebar, terminal, changes, browser, files and side chat, split view focus, focus the prompt, keep on top, save panel layout) |
@@ -68,7 +68,7 @@ Reading (the focused window is on the cluster; `Hyper+R`, `Hyper+N`,
 |---|---|
 | `Hyper+1..9` | Enlarge window N |
 | `Hyper+R` | Replace a cluster window: press its number, then pick the window that takes its place in the grid; picking another cluster window (listed first) swaps the two |
-| `Hyper+0` | Return everything to its place; again sends the cluster behind the other windows on its screen; again brings it back on top |
+| `Hyper+0` | Return the cluster's windows to their place; again sends that cluster behind the other windows on its screen; again brings it back on top. Other clusters stay as they are |
 | `Hyper+N` again | Cycle the enlarged window's layouts (full, with its companions below or beside, ...) |
 | `Hyper+Space` | With the grid in view: command bar for the selected window (the one last focused with `Hyper+Tab` or a click): enlarge, close or remove it from the cluster, send the cluster behind or bring it forward (and, in manual mode, switch to layout mode) |
 | `Hyper+Space` | While a window is enlarged: search any window (type to filter by app or title, arrows to move, `Cmd+1..9` or `Enter` to pick; a snapshot of the highlighted one shows beside the list) and add it as a companion; pick it again to remove it |
